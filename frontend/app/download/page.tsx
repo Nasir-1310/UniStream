@@ -637,8 +637,13 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       if (latest) setUser({ ...latest, usage: event.usage })
     }
     const left = event.usage ? remainingText(event.usage) : ''
+    // iPhone saves downloads to the Files app, not Photos: say where to look.
+    const saved = isIos()
+      ? 'Safari এখন ফাইলটি নামাচ্ছে (বড় ফাইলে কয়েক মিনিট লাগে)। অ্যাড্রেস বারের ↓ আইকনে অগ্রগতি দেখুন। শেষ হলে Files অ্যাপ → Downloads-এ পাবেন; Photos-এ রাখতে ফাইলটি খুলে Share → Save Video চাপুন।'
+      : 'আপনার ডিভাইসে সেভ হয়েছে।'
     toast.success('ডাউনলোড সম্পূর্ণ', {
-      description: `আপনার ডিভাইসে সেভ হয়েছে।${left ? ` ${left}` : ''}`,
+      description: `${saved}${left ? ` ${left}` : ''}`,
+      duration: isIos() ? 15_000 : undefined,
     })
     setAnnouncement(`ডাউনলোড সম্পূর্ণ: ${formatName(format)}। ${left}`)
   }

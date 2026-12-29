@@ -1,0 +1,12 @@
+{
+  "name": "unistream-extension",
+  "version": "1.1.0",
+  "private": true,
+  "description": "UniStream Downloader for Chrome, Edge and Firefox: Facebook photos and videos, YouTube and Instagram videos.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "engines": { "node": ">=22" }
+}

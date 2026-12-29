@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>UniStream Downloader</title>
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="is-starting">
+  <header class="top">
+    <div class="wide top-row">
+      <a class="brand" href="app.html">
+        <img src="icons/logo.svg" alt="" width="36" height="36">
+        <span lang="en"><strong>UniStream</strong><small>Downloader</small></span>
+      </a>
+      <div class="top-actions">
+        <button type="button" id="language" class="btn btn-ghost" data-t="switchLanguage"></button>
+        <div id="account"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wide">
+    <div class="intro">
+      <h1 data-t="headline"></h1>
+      <p data-t="subline"></p>
+    </div>
+
+    <form id="link-form" class="card link-card" novalidate>
+      <label for="link" data-t="linkLabel"></label>
+      <div class="link-row">
+        <div class="link-box">
+          <input id="link" class="input" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.facebook.com/…" aria-describedby="link-message">
+          <button type="button" id="clear" class="btn btn-icon" data-t-label="clear" hidden></button>
+        </div>
+        <button type="button" id="paste" class="btn btn-outline"><span data-t="paste"></span></button>
+        <button type="submit" id="open" class="btn btn-primary"><span data-t="open"></span></button>
+      </div>
+      <div id="link-message" aria-live="polite"></div>
+      <p id="link-hint" class="dim small" data-t="linkHint"></p>
+    </form>
+
+    <div id="result"></div>
+
+    <div id="home">
+      <p class="platforms">
+        <span class="dim" data-t="works"></span>
+        <span class="platform" data-icon="facebook"><span data-t="facebookChip"></span></span>
+        <span class="platform" data-icon="youtube"><span lang="en">YouTube</span></span>
+        <span class="platform" data-icon="instagram"><span lang="en">Instagram</span></span>
+      </p>
+      <section aria-labelledby="how">
+        <h2 id="how" data-t="howTitle"></h2>
+        <ol class="steps">
+          <li class="card"><h3 data-t="how1Title"></h3><p data-t="how1"></p></li>
+          <li class="card"><h3 data-t="how2Title"></h3><p data-t="how2"></p></li>
+          <li class="card"><h3 data-t="how3Title"></h3><p data-t="how3"></p></li>
+        </ol>
+      </section>
+      <ul class="tips">
+        <li data-icon="info"><span data-t="howTip"></span></li>
+        <li data-icon="lock"><span data-t="photosFree"></span></li>
+      </ul>
+    </div>
+  </main>
+
+  <footer class="bottom">
+    <div class="wide">
+      <p data-t="footerRights"></p>
+      <p><a id="website" class="link" target="_blank" rel="noopener noreferrer" data-t="website"></a></p>
+    </div>
+  </footer>
+
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

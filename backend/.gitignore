@@ -14,3 +14,7 @@ cookies*.txt
 youtube-cookies*.txt
 *_cookies.txt
 .commit
+
+# Databases hold people's names, emails and downloads
+*.sqlite3
+*.sqlite3-*

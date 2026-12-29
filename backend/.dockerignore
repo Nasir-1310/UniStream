@@ -8,3 +8,4 @@ tests/
 cookies*.txt
 youtube-cookies*.txt
 *_cookies.txt
+*.sqlite3*

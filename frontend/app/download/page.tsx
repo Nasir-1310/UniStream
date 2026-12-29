@@ -3,22 +3,27 @@
 //
 // The signed-in download page: paste a YouTube / Facebook / Instagram link,
 // see every quality the server can fetch, and download one with live progress.
+// A Facebook post, photo or album link shows its photos instead (PhotoGallery),
+// which the browser saves straight from Facebook; a video in such a post opens
+// in the same quality list, with a way back to the photos.
 //
 // Auth is the session token (useSession), sent only as a Bearer header.
 // Looking up a video goes through the /api proxy. A download takes two steps:
-// POST /download/ticket runs the platform, account and daily-limit checks and
+// POST /download/ticket runs the platform, account and credit checks and
 // returns a single-use, 60-second ticket; the progress stream (SSE) then
 // opens with that ticket, straight to FastAPI because the proxy can buffer it.
 // EventSource cannot send headers, and the session token must never appear in
 // a URL (proxy and access logs), hence the ticket. A finished download arrives
-// as a short-lived file token plus the account's updated usage, which feeds the
-// quota card and the Navbar pill through the shared session cache.
+// as a short-lived file token plus the account's updated credits (or, with
+// credits off, its daily usage), which reach the Navbar too through the shared
+// session cache.
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { KeyRound, LogIn, MessageSquareHeart, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
+import { TopupDialog } from '@/components/credits/TopupDialog'
 import { FeedbackDialog, type FeedbackPrefill } from '@/components/FeedbackDialog'
 import { InstallBanner } from '@/components/InstallApp'
 import { SharePrompt } from '@/components/ShareSite'
@@ -29,33 +34,41 @@ import { FormatMatrix } from '@/components/download/FormatMatrix'
 import { GettingStarted } from '@/components/download/GettingStarted'
 import { LinkForm } from '@/components/download/LinkForm'
 import { MoreDownloadsDialog } from '@/components/download/MoreDownloadsDialog'
-import { QuotaCard, resetTimeText } from '@/components/download/QuotaCard'
+import { PhotoGallery, countItems } from '@/components/download/PhotoGallery'
+import { PostSummary } from '@/components/download/PostSummary'
+import { QuotaLine, resetTimeText } from '@/components/download/QuotaLine'
 import { VideoSummary } from '@/components/download/VideoSummary'
-import { useClock, useInAppBrowser, useOnline } from '@/components/download/hooks'
+import { isIos, useClock, useInAppBrowser, useOnline } from '@/components/download/hooks'
 import { IDLE, extractLink, formatName, heightOf, type RowState } from '@/components/download/types'
 import {
+  PhotosError,
   apiErrorMessage,
   apiErrorStatus,
   createDownloadTicket,
   downloadFileUrl,
   downloadProgressUrl,
   downloadResumeUrl,
+  findPhotos,
   getVideoInfo,
   hasDownloadsLeft,
+  isCreditError,
   isDailyLimitError,
   parseProgressEvent,
-  warmBackend,
   type DownloadProgressEvent,
+  type PhotosProgress,
+  type PostGallery,
   type PublicUser,
   type Usage,
   type VideoFormat,
   type VideoInfo,
 } from '@/lib/api'
 import { clearSession, getCachedUser, getToken, refreshSession, useSession } from '@/lib/auth'
-import { countBn } from '@/lib/format'
+import { creditsBn, takaOf, useCreditRules } from '@/lib/credits'
+import { countBn, formatNumber } from '@/lib/format'
+import { warmBackend } from '@/lib/server'
 import { bnError, translateServerText } from '@/lib/serverText'
 import { DOWNLOAD_TUTORIAL } from '@/lib/tutorials'
-import { validateVideoUrl, type Platform } from '@/lib/validation'
+import { mayHavePhotos, validateVideoUrl, type Platform } from '@/lib/validation'
 
 /** The API's message for an expired or revoked session, as the page shows it (in Bangla). */
 const SESSION_EXPIRED_TEXT = translateServerText('Your session has expired. Please sign in again.')
@@ -87,6 +100,21 @@ interface AnalysisResult {
   platform: Platform | null
 }
 
+/** The photos of a Facebook post or album. */
+interface FoundPhotos {
+  gallery: PostGallery
+  /** The link they were looked up with; `wholeAlbum`: all of the album a photo link sits in. */
+  url: string
+  wholeAlbum: boolean
+  /** Different for every lookup, so that each gallery starts fresh. */
+  key: number
+}
+
+const OPENING_POST: PhotosProgress = { status: 'collecting', found: 0, ready: 0, expected: null }
+
+/** Answers of the photo lookup that are about the account or the link itself: a video lookup would get the same. */
+const REFUSALS = [400, 401, 403, 422, 429]
+
 /**
  * When saveFile() last ran. The file comes straight from the API, a different
  * origin, where browsers ignore the `download` attribute: the click starts a
@@ -96,17 +124,12 @@ interface AnalysisResult {
 let fileSaveStartedAt = 0
 const FILE_SAVE_UNLOAD_GRACE_MS = 1500
 
-/** iPhone/iPad Safari ignores downloads started inside a frame. */
-function isIos(): boolean {
-  const ua = navigator.userAgent
-  return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
-}
-
 /**
  * Hand the finished file to the browser's download manager. A hidden frame
  * fetches it, so the page never leaves: following the link instead showed
  * the API's address over the page, most visibly in the installed app,
- * where any other site opens in a browser bar.
+ * where any other site opens in a browser bar. (iPhone and iPad ignore
+ * downloads started inside a frame.)
  */
 function saveFile(href: string): void {
   fileSaveStartedAt = Date.now()
@@ -129,7 +152,7 @@ function saveFile(href: string): void {
   anchor.remove()
 }
 
-/** "2 downloads left today." / "That was today's last download." / "" for unlimited. */
+/** "2 downloads left today." / "That was today's last download." / "" for unlimited. With credits off. */
 function remainingText(usage: Usage): string {
   if (usage.limit === null) return ''
   const remaining = usage.remaining ?? Math.max(0, usage.limit - usage.used)
@@ -154,7 +177,7 @@ export default function DownloadPage() {
     content = <Workspace user={user} refresh={refresh} signOut={signOut} setUser={setUser} />
   } else if (error && !loading) {
     content = (
-      <div className="max-w-md mx-auto mt-6 surface-card p-5 sm:p-6">
+      <div className="max-w-md">
         <Alert tone="danger" title="আপনার অ্যাকাউন্ট লোড করা যায়নি">
           {error}
         </Alert>
@@ -169,19 +192,11 @@ export default function DownloadPage() {
   }
 
   return (
-    <div className="min-h-svh flex flex-col page-bg text-white">
-      {/* Ambient glow */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] max-w-[200vw] h-[350px] rounded-full bg-indigo-600/[0.05] blur-[140px]" />
-        <div className="absolute bottom-0 right-0 w-[400px] h-[300px] rounded-full bg-sky-600/[0.04] blur-[120px]" />
-      </div>
-
+    <div className="flex min-h-svh flex-col">
       <Navbar />
-
-      <main id="main" className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+      <main id="main" className="container-page flex-1 py-7 sm:py-12">
         {content}
       </main>
-
       <Footer />
     </div>
   )
@@ -203,6 +218,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
   const now = useClock()
   const online = useOnline()
   const inAppBrowser = useInAppBrowser()
+  const rules = useCreditRules()
 
   const [url, setUrl] = useState('')
   const [urlError, setUrlError] = useState<string | null>(null)
@@ -211,6 +227,11 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
   const [analyzingPlatform, setAnalyzingPlatform] = useState<Platform | null>(null)
   const [slow, setSlow] = useState(false)
   const [result, setResult] = useState<AnalysisResult | null>(null)
+  /** A post's photos. They stay behind `result` while one of the post's videos is open. */
+  const [photos, setPhotos] = useState<FoundPhotos | null>(null)
+  /** How far the running photo lookup is; null for a video, whose progress is an estimate. */
+  const [photosProgress, setPhotosProgress] = useState<PhotosProgress | null>(null)
+  const [savingPhotos, setSavingPhotos] = useState(false)
   const [rows, setRows] = useState<Record<string, RowState>>({})
   const [activeId, setActiveId] = useState<string | null>(null)
   /** True once the server is actually downloading (the stream is open), not while the ticket is fetched. */
@@ -218,18 +239,21 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
   const [limitNotice, setLimitNotice] = useState<string | null>(null)
   // Daily limit reached: the "contact us for more (subscription)" popup.
   const [moreOpen, setMoreOpen] = useState(false)
+  /** Open top-up dialog, with what the download it is for costs. */
+  const [topup, setTopup] = useState<{ cost: number | null } | null>(null)
   // A download finished on this page: time to suggest sharing the site.
   const [savedOne, setSavedOne] = useState(false)
   const [authIssue, setAuthIssue] = useState<string | null>(null)
   const [hideTempNotice, setHideTempNotice] = useState(false)
   const [hideInAppNotice, setHideInAppNotice] = useState(false)
   const [announcement, setAnnouncement] = useState('')
-  const progress = useAnalysisProgress(analyzing, analyzingPlatform)
+  const progress = useAnalysisProgress(analyzing, analyzingPlatform, photosProgress)
   /** Open "Report a problem / feedback" dialog, with what it should start from. */
   const [feedback, setFeedback] = useState<FeedbackPrefill | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const photosHeadingRef = useRef<HTMLHeadingElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
   const analysisRef = useRef<AbortController | null>(null)
   /** The pending POST /download/ticket, so Cancel (or leaving) can abort it. */
@@ -242,7 +266,10 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
   const refreshedForReset = useRef<string | null>(null)
 
   const usage = user.usage
-  const firstName = user.name?.trim().split(/\s+/)[0] ?? ''
+  /** null when credits are off; the daily limit counts then. */
+  const credits = user.credits ?? null
+  /** The open video's price. */
+  const price = credits ? result?.info.credits ?? null : null
 
   // ── Lifecycle ───────────────────────────────────────────────────────────────
 
@@ -300,21 +327,25 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
     inputRef.current?.focus()
   }, [analyzing])
 
-  // New results: put screen-reader focus on them, and scroll them into view
-  // when they start below the fold (phones).
+  // New results, or a post's photos again after one of its videos: put
+  // screen-reader focus on them, and scroll them into view when they start
+  // below the fold (phones).
+  const shown = analyzing ? null : result ?? photos
   useEffect(() => {
-    if (!result) return
-    headingRef.current?.focus({ preventScroll: true })
+    if (!shown) return
+    const photosHeading = headingRef.current ? null : photosHeadingRef.current
+    ;(headingRef.current ?? photosHeading)?.focus({ preventScroll: true })
     const box = resultsRef.current
-    if (box && box.getBoundingClientRect().top > window.innerHeight * 0.55) {
+    // On phones the post's text comes first, so the photos can start much lower than the box.
+    if (box && (photosHeading ?? box).getBoundingClientRect().top > window.innerHeight * 0.55) {
       box.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
     }
-  }, [result])
+  }, [shown])
 
   // ── Analysis ────────────────────────────────────────────────────────────────
 
   async function analyze(raw: string = url) {
-    if (activeRef.current) return
+    if (activeRef.current || savingPhotos) return
     const check = validateVideoUrl(extractLink(raw))
     if (!check.ok) {
       setUrlError(bnError(check.error))
@@ -326,37 +357,82 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       return
     }
 
+    setUrl(check.value)
+    setPhotos(null)
+    await lookUp(check.value, check.platform ?? null)
+  }
+
+  /**
+   * Show what a link holds: a video's qualities, or the photos of a Facebook
+   * post. `wholeAlbum` brings the album around a photo. `fromGallery`: asked
+   * for from the photos on screen, which come back when nothing is found.
+   */
+  async function lookUp(link: string, platform: Platform | null, options: { wholeAlbum?: boolean; fromGallery?: boolean } = {}) {
+    const { wholeAlbum = false, fromGallery = false } = options
     analysisRef.current?.abort()
     const controller = new AbortController()
     analysisRef.current = controller
-    setUrl(check.value)
+    const { signal } = controller
     setUrlError(null)
     setLimitNotice(null)
     setResult(null)
     setRows({})
     setSlow(false)
-    setAnalyzingPlatform(check.platform ?? null)
+    setPhotosProgress(null)
+    setAnalyzingPlatform(platform)
     setAnalyzing(true)
+    // On phones the progress is in the link card, far above the photos.
+    if (fromGallery) window.scrollTo({ top: 0 })
     const slowTimer = window.setTimeout(() => setSlow(true), SLOW_ANALYSIS_MS)
 
     try {
-      const info = await getVideoInfo(check.value, { signal: controller.signal })
+      let videoUrl = link
+      let photosError: unknown = null
+      if (mayHavePhotos(link)) {
+        setPhotosProgress(OPENING_POST)
+        try {
+          const found = await findPhotos(link, { wholeAlbum, signal, onProgress: setPhotosProgress })
+          if (analysisRef.current !== controller) return
+          if (found.kind === 'gallery') {
+            setPhotos({ gallery: found, url: link, wholeAlbum, key: Date.now() })
+            setAnnouncement(`${countItems(found.items)} পাওয়া গেছে।`)
+            return
+          }
+          videoUrl = found.url
+        } catch (err) {
+          if (signal.aborted || REFUSALS.includes(apiErrorStatus(err) ?? 0)) throw err
+          // No photos to show, or this lookup is out of order: there may still be a video.
+          photosError = err
+        }
+        setPhotosProgress(null)
+      }
+
+      const info = await getVideoInfo(videoUrl, { signal }).catch(err => {
+        // What the photo lookup saw says more about a post than "no video".
+        throw photosError instanceof PhotosError && !signal.aborted ? photosError : err
+      })
       if (analysisRef.current !== controller) return
-      setResult({ info, url: check.value, platform: check.platform ?? null })
+      setResult({ info, url: videoUrl, platform })
       setAnnouncement(
         info.formats.length
           ? `${info.title || 'এই ভিডিও'}-এর জন্য ${countBn(info.formats.length, 'ডাউনলোড অপশন')} পাওয়া গেছে।`
           : 'এই লিংকে ডাউনলোড করার মতো কিছু নেই।',
       )
     } catch (err) {
-      if (controller.signal.aborted || analysisRef.current !== controller) return
-      setUrlError(apiErrorMessage(err, 'ভিডিওটি আনা যায়নি। লিংকটি দেখে আবার চেষ্টা করুন।'))
-      focusInputWhenIdle.current = true
+      if (signal.aborted || analysisRef.current !== controller) return
+      const message = apiErrorMessage(err, 'এই লিংক থেকে কিছু আনা যায়নি। লিংকটি দেখে আবার চেষ্টা করুন।')
+      if (fromGallery) {
+        toast.error('আনা যায়নি', { description: message })
+      } else {
+        setUrlError(message)
+        focusInputWhenIdle.current = true
+      }
     } finally {
       window.clearTimeout(slowTimer)
       if (analysisRef.current === controller) {
         analysisRef.current = null
         setAnalyzing(false)
+        setPhotosProgress(null)
         setSlow(false)
       }
     }
@@ -366,9 +442,10 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
     analysisRef.current?.abort()
     analysisRef.current = null
     setAnalyzing(false)
+    setPhotosProgress(null)
     setSlow(false)
-    focusInputWhenIdle.current = true
-    setAnnouncement('ভিডিও খোঁজা বন্ধ করা হয়েছে।')
+    focusInputWhenIdle.current = !photos // else the photos come back
+    setAnnouncement('খোঁজা বন্ধ করা হয়েছে।')
   }
 
   async function pasteFromClipboard() {
@@ -382,7 +459,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       return
     }
     if (!text) {
-      toast.info('ক্লিপবোর্ড খালি', { description: 'আগে একটি ভিডিওর লিংক কপি করুন, তারপর পেস্ট চাপুন।' })
+      toast.info('ক্লিপবোর্ড খালি', { description: 'আগে একটি ভিডিও বা ছবির লিংক কপি করুন, তারপর পেস্ট চাপুন।' })
       return
     }
     const link = extractLink(text)
@@ -400,16 +477,24 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
   }
 
   function startOver() {
-    if (activeRef.current) return
+    if (activeRef.current || savingPhotos) return
     analysisRef.current?.abort()
     analysisRef.current = null
     setResult(null)
+    setPhotos(null)
     setRows({})
     setUrl('')
     setUrlError(null)
     setLimitNotice(null)
     inputRef.current?.focus({ preventScroll: true })
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+  }
+
+  /** From one of a post's videos back to its photos. */
+  function backToPhotos() {
+    if (activeRef.current) return
+    setResult(null)
+    setRows({})
   }
 
   // ── Downloads ───────────────────────────────────────────────────────────────
@@ -431,7 +516,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
 
   /**
    * Start a download in two steps: ask for a ticket (the server checks the
-   * link, the account and today's limit, and answers with a normal HTTP
+   * link, the account and its credits, and answers with a normal HTTP
    * error the page can show), then open the progress stream with it.
    * `isRetry` marks the single automatic retry after the stream turned down
    * its ticket.
@@ -445,7 +530,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       return
     }
     // The cache can be fresher than this render (another tab finished a download).
-    if (!hasDownloadsLeft(getCachedUser()?.usage ?? usage)) return
+    if (!credits && !hasDownloadsLeft(getCachedUser()?.usage ?? usage)) return
     if (!getToken()) return // signed out elsewhere; useSession is redirecting
 
     // Lock the list straight away: on a sleeping server the ticket can take a while.
@@ -580,7 +665,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
         navigator.onLine === false
           ? 'আপনি অফলাইন হয়ে যাওয়ায় ডাউনলোড থেমে গেছে। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।'
           : received
-          ? 'ডাউনলোড শেষ হওয়ার আগেই সংযোগ বিচ্ছিন্ন হয়েছে। আবার চেষ্টা করুন। অসম্পূর্ণ ডাউনলোড সীমায় গোনা হয় না।'
+          ? 'ডাউনলোড শেষ হওয়ার আগেই সংযোগ বিচ্ছিন্ন হয়েছে। আবার চেষ্টা করুন। অসম্পূর্ণ ডাউনলোডের জন্য কিছু কাটা হয়নি।'
           : 'ডাউনলোড সার্ভারে পৌঁছানো যায়নি। একটু পর আবার চেষ্টা করুন।'
       setRow(formatId, { status: 'error', message, retryable: true })
       setAnnouncement(`ডাউনলোড ব্যর্থ হয়েছে। ${message}`)
@@ -604,6 +689,11 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       // Blocked, or moved back to pending, since the page loaded.
       setAuthIssue(message)
       setRow(formatId, { status: 'error', message, retryable: false })
+    } else if (isCreditError(err)) {
+      // Spent since the page loaded (another tab), or held by a running download.
+      setTopup({ cost: price })
+      setRow(formatId, { status: 'error', message, retryable: true })
+      refresh().catch(() => undefined)
     } else if (isDailyLimitError(err)) {
       // Today's downloads are used up (or taken by downloads in progress), or
       // downloads are turned off for the account: the quota banner, not Retry.
@@ -631,12 +721,24 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
     setRow(formatId, { status: 'complete' })
     setSavedOne(true)
 
-    if (event.usage) {
-      // Read the cache, not this render's `user`: it may have been refreshed meanwhile.
-      const latest = getCachedUser()
-      if (latest) setUser({ ...latest, usage: event.usage })
+    // Read the cache, not this render's `user`: it may have been refreshed meanwhile.
+    const latest = getCachedUser()
+    const paid = event.credits
+    if (latest && (event.usage || paid)) {
+      setUser({
+        ...latest,
+        usage: event.usage ?? latest.usage,
+        credits:
+          latest.credits && paid && paid.balance !== null
+            ? { balance: paid.balance, used: latest.credits.used + paid.charged }
+            : latest.credits,
+      })
     }
-    const left = event.usage ? remainingText(event.usage) : ''
+    const left = paid
+      ? `${creditsBn(paid.charged)} কাটা হয়েছে${paid.balance === null ? '' : `, আছে ${formatNumber(paid.balance)}`}।`
+      : event.usage
+      ? remainingText(event.usage)
+      : ''
     // iPhone saves downloads to the Files app, not Photos: say where to look.
     const saved = isIos()
       ? 'Safari এখন ফাইলটি নামাচ্ছে (বড় ফাইলে কয়েক মিনিট লাগে)। অ্যাড্রেস বারের ↓ আইকনে অগ্রগতি দেখুন। শেষ হলে Files অ্যাপ → Downloads-এ পাবেন; Photos-এ রাখতে ফাইলটি খুলে Share → Save Video চাপুন।'
@@ -658,7 +760,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       // sign-out, and don't silently start a long download over again.
       setRow(formatId, {
         status: 'error',
-        message: 'ডাউনলোড শেষ হওয়ার আগেই থেমে গেছে (পেজটি দীর্ঘক্ষণ বন্ধ ছিল, বা সার্ভার রিস্টার্ট হয়েছে)। এটি সীমায় গোনা হয়নি। আবার চেষ্টা করুন।',
+        message: 'ডাউনলোড শেষ হওয়ার আগেই থেমে গেছে (পেজটি দীর্ঘক্ষণ বন্ধ ছিল, বা সার্ভার রিস্টার্ট হয়েছে)। এর জন্য কিছু কাটা হয়নি। আবার চেষ্টা করুন।',
         retryable: true,
       })
       setAnnouncement('ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।')
@@ -680,6 +782,11 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
           setAuthIssue(message)
           setRow(formatId, { status: 'error', message, retryable: false })
         }
+        break
+      case 'credits':
+        setTopup({ cost: price })
+        setRow(formatId, { status: 'error', message, retryable: true })
+        refresh().catch(() => undefined)
         break
       case 'limit':
         setLimitNotice(message)
@@ -704,7 +811,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
     if (!formatId) return
     endStream()
     setRow(formatId, IDLE)
-    toast.info('ডাউনলোড বাতিল হয়েছে', { description: 'এটি আজকের সীমায় গোনা হয়নি।' })
+    toast.info('ডাউনলোড বাতিল হয়েছে', { description: credits ? 'কোনো ক্রেডিট কাটেনি।' : 'এটি আজকের সীমায় গোনা হয়নি।' })
     setAnnouncement('ডাউনলোড বাতিল হয়েছে।')
   }
 
@@ -725,6 +832,24 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
     })
   }
 
+  function reportPhotosProblem(message: string) {
+    if (!photos) return
+    const { gallery, url: link, wholeAlbum } = photos
+    setFeedback({
+      kind: 'problem',
+      url: link,
+      details: `Photos: ${gallery.items.length}${wholeAlbum ? ' (whole album)' : ''} · Platform: facebook · Error: ${message}`,
+    })
+  }
+
+  /** Paying for photos, or a refund, changed the balance. */
+  function onBalance(balance: number) {
+    const latest = getCachedUser()
+    if (!latest?.credits) return
+    const { balance: before, used } = latest.credits
+    setUser({ ...latest, credits: { balance, used: Math.max(0, used + before - balance) } })
+  }
+
   function goToSignIn() {
     const expired = authIssue === SESSION_EXPIRED_TEXT
     setAuthIssue(null)
@@ -738,18 +863,23 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
 
   // ── Derived state ───────────────────────────────────────────────────────────
 
-  const exhausted = !hasDownloadsLeft(usage)
+  const exhausted = !credits && !hasDownloadsLeft(usage)
+  const short = credits !== null && price !== null && price > credits.balance
   const blockedReason = !online
     ? 'আপনি অফলাইনে আছেন। ডাউনলোড করতে ইন্টারনেটে যুক্ত হন।'
+    : short
+    ? `এই ভিডিওর জন্য আরও ${creditsBn(price - credits.balance)} লাগবে। আপনার আছে ${formatNumber(credits.balance)}।`
     : exhausted
     ? usage.limit === 0
       ? 'আপনার অ্যাকাউন্টে ডাউনলোড বন্ধ আছে। ভুল মনে হলে অ্যাডমিনের সাথে যোগাযোগ করুন।'
       : `আজকের সব ডাউনলোড ব্যবহার হয়ে গেছে। আবার চালু হবে ${resetTimeText(usage)}-এ।`
     : null
   const lockedReason = activeId
-    ? 'একটি ডাউনলোড চলছে। আরেকটি ভিডিও আনার আগে এটি শেষ হওয়া পর্যন্ত অপেক্ষা করুন, অথবা বাতিল করুন।'
+    ? 'একটি ডাউনলোড চলছে। আরেকটি লিংক আনার আগে এটি শেষ হওয়া পর্যন্ত অপেক্ষা করুন, অথবা বাতিল করুন।'
+    : savingPhotos
+    ? 'ছবি নামছে। আরেকটি লিংক আনার আগে শেষ হওয়া পর্যন্ত অপেক্ষা করুন, অথবা বাতিল করুন।'
     : !online
-    ? 'আপনি অফলাইনে আছেন। ভিডিও আনতে ইন্টারনেটে যুক্ত হন।'
+    ? 'আপনি অফলাইনে আছেন। ভিডিও বা ছবি আনতে ইন্টারনেটে যুক্ত হন।'
     : null
   const sessionExpired = authIssue === SESSION_EXPIRED_TEXT
 
@@ -759,101 +889,101 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
         {announcement}
       </p>
 
-      <header className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          {firstName && <p className="text-[13px] font-medium text-indigo-300/90">হ্যালো, {firstName}</p>}
-          <h1 className="mt-0.5 text-2xl sm:text-3xl font-bold text-white">ভিডিও ডাউনলোড করুন</h1>
-          <p className="mt-1.5 text-sm sm:text-[15px] leading-relaxed text-slate-400 max-w-2xl">
-            YouTube, Facebook বা Instagram-এর লিংক পেস্ট করুন, 4K পর্যন্ত কোয়ালিটি বেছে নিন, আর অফলাইনে দেখার জন্য ডাউনলোড করুন।
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
+      <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <header>
+          <h1 className="text-[1.625rem] font-semibold text-white sm:text-3xl">ভিডিও ও ছবি ডাউনলোড</h1>
+          {credits ? (
+            <p className="mt-1 text-[15px]">
+              আপনার আছে <span className="font-semibold tabular-nums text-white">{creditsBn(credits.balance)}</span>
+              <button type="button" onClick={() => setTopup({ cost: null })} aria-haspopup="dialog" className="text-link link-tap ml-2">
+                টপ-আপ
+              </button>
+            </p>
+          ) : (
+            <QuotaLine usage={usage} now={now} onMore={() => setMoreOpen(true)} />
+          )}
+        </header>
+        <div className="flex gap-1 max-sm:order-last max-sm:-ml-3.5 max-sm:mt-2 sm:-mr-3.5">
           <TutorialButton
             tutorial={DOWNLOAD_TUTORIAL}
-            shortLabel={DOWNLOAD_TUTORIAL.video ? 'ভিডিও গাইড' : 'ব্যবহারের নিয়ম'}
-            className="btn-secondary btn-sm whitespace-nowrap"
+            label={DOWNLOAD_TUTORIAL.video ? 'ভিডিও গাইড' : 'ব্যবহারের নিয়ম'}
+            className="btn-ghost whitespace-nowrap"
           />
           <button
             type="button"
             onClick={() => setFeedback({ kind: 'feedback' })}
             aria-haspopup="dialog"
             aria-expanded={feedback !== null}
-            className={`btn-feedback btn-sm whitespace-nowrap ${feedback !== null ? 'is-open' : ''}`}
+            className="btn-ghost whitespace-nowrap"
           >
-            <MessageSquareHeart className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-            <span className="sm:hidden">সমস্যা / মতামত</span>
-            <span className="hidden sm:inline">সমস্যা জানান / মতামত দিন</span>
+            সমস্যা বা মতামত
           </button>
         </div>
-      </header>
 
-      <div className="space-y-3 mb-4 sm:mb-5 empty:hidden">
-        {!online && (
-          <Alert tone="warning" title="আপনি অফলাইনে আছেন">
-            ভিডিও আনতে ও ডাউনলোড করতে ইন্টারনেটে যুক্ত হন।
-          </Alert>
-        )}
-        {user.temp_password && !hideTempNotice && (
-          <Alert
-            tone="warning"
-            title="আপনি অস্থায়ী পাসওয়ার্ড ব্যবহার করছেন"
-            onDismiss={() => setHideTempNotice(true)}
-            action={
-              <Link href="/account#password" className="btn-outline btn-sm">
-                <KeyRound className="w-4 h-4" aria-hidden="true" />
-                নিজের পাসওয়ার্ড সেট করুন
-              </Link>
-            }
-          >
-            অনুমোদনের ইমেইলে পাওয়া পাসওয়ার্ডটি অস্থায়ী। শুধু আপনি জানেন এমন একটি পাসওয়ার্ড দিয়ে বদলে নিন।
-          </Alert>
-        )}
-        {inAppBrowser && !hideInAppNotice && (
-          <Alert tone="info" title="পেজটি Chrome বা Safari-তে খুলুন" onDismiss={() => setHideInAppNotice(true)}>
-            Facebook, Messenger আর Instagram-এর ভেতরের ব্রাউজার প্রায়ই ফাইল ডাউনলোড আটকে দেয়। ⋮ বা ··· মেনু থেকে
-            “Open in browser” বেছে নিন।
-          </Alert>
-        )}
-        {limitNotice && (
-          <Alert tone="warning" title="ডাউনলোড শুরু হয়নি" onDismiss={() => setLimitNotice(null)}>
-            {limitNotice}
-          </Alert>
-        )}
-        <InstallBanner />
+        <div className="mt-5 space-y-3 empty:hidden sm:col-span-2">
+          {!online && (
+            <Alert tone="warning" title="আপনি অফলাইনে আছেন">
+              ভিডিও বা ছবি আনতে ও ডাউনলোড করতে ইন্টারনেটে যুক্ত হন।
+            </Alert>
+          )}
+          {user.temp_password && !hideTempNotice && (
+            <Alert
+              tone="info"
+              title="নিজের পাসওয়ার্ড দিন"
+              onDismiss={() => setHideTempNotice(true)}
+              action={
+                <Link href="/account#password" className="btn-outline">
+                  পাসওয়ার্ড বদলান
+                </Link>
+              }
+            >
+              এখনকার পাসওয়ার্ডটি আমাদের দেওয়া। শুধু আপনি জানেন এমন একটি দিয়ে বদলে নিন।
+            </Alert>
+          )}
+          {inAppBrowser && !hideInAppNotice && (
+            <Alert tone="info" title="পেজটি Chrome বা Safari-তে খুলুন" onDismiss={() => setHideInAppNotice(true)}>
+              Facebook, Messenger আর Instagram-এর ভেতরের ব্রাউজার প্রায়ই ফাইল ডাউনলোড আটকে দেয়। ⋮ বা ··· মেনু থেকে
+              “Open in browser” বেছে নিন।
+            </Alert>
+          )}
+          {limitNotice && (
+            <Alert tone="warning" title="ডাউনলোড শুরু হয়নি" onDismiss={() => setLimitNotice(null)}>
+              {limitNotice}
+            </Alert>
+          )}
+        </div>
+
+        <div className="mt-5 sm:col-span-2">
+          <LinkForm
+            ref={inputRef}
+            value={url}
+            onChange={value => {
+              setUrl(value)
+              if (urlError) setUrlError(null)
+            }}
+            onSubmit={() => void analyze()}
+            onPaste={() => void pasteFromClipboard()}
+            onClear={clearLink}
+            error={urlError}
+            analyzing={analyzing}
+            progress={progress}
+            slow={slow}
+            onCancel={cancelAnalysis}
+            lockedReason={lockedReason}
+          />
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-        <LinkForm
-          ref={inputRef}
-          value={url}
-          onChange={value => {
-            setUrl(value)
-            if (urlError) setUrlError(null)
-          }}
-          onSubmit={() => void analyze()}
-          onPaste={() => void pasteFromClipboard()}
-          onClear={clearLink}
-          error={urlError}
-          analyzing={analyzing}
-          progress={progress}
-          slow={slow}
-          onCancel={cancelAnalysis}
-          lockedReason={lockedReason}
-        />
-        <QuotaCard usage={usage} now={now} onMore={() => setMoreOpen(true)} />
-      </div>
-
-      <div ref={resultsRef} className="mt-5 sm:mt-6 scroll-mt-20">
+      <div ref={resultsRef} className="mt-8 scroll-mt-20 sm:mt-12">
         {savedOne && (
-          <div className="mb-4 empty:hidden">
+          <div className="mb-6 empty:hidden">
             <SharePrompt show={savedOne} />
           </div>
         )}
         {analyzing ? (
-          // Phones show the progress inside the link card (LinkForm); the large
-          // card is for wide screens, where it fills the empty results area.
+          // The progress itself is inside the link card (LinkForm).
           <div className="hidden lg:block">
-            <AnalyzingState progress={progress} slow={slow} onCancel={cancelAnalysis} platform={analyzingPlatform} />
+            <AnalyzingState />
           </div>
         ) : result ? (
           <>
@@ -862,13 +992,14 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
                 {translateServerText(result.info.notice)}
               </Alert>
             )}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 lg:items-start">
-              <div className="lg:sticky lg:top-20">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-12">
+              <div className="lg:sticky lg:top-24">
                 <VideoSummary
                   info={result.info}
                   platform={result.platform}
                   url={result.url}
                   onReset={startOver}
+                  onBack={photos ? backToPhotos : undefined}
                   resetDisabled={Boolean(activeId)}
                 />
               </div>
@@ -881,23 +1012,74 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
                 onCancel={cancelDownload}
                 onReport={reportProblem}
                 blockedReason={blockedReason}
-                onBlockedClick={online && exhausted ? () => setMoreOpen(true) : undefined}
+                onBlockedClick={
+                  !online ? undefined : short ? () => setTopup({ cost: price }) : exhausted ? () => setMoreOpen(true) : undefined
+                }
+                blockedAction={short ? 'টপ-আপ করুন' : 'আরও ডাউনলোড চাই'}
+                price={
+                  credits &&
+                  price !== null && (
+                    <>
+                      <span className="font-semibold tabular-nums text-white">{creditsBn(price)}</span>{' '}
+                      <span className="text-slate-400">({takaOf(rules, price)}), সব কোয়ালিটিতে একই</span>
+                    </>
+                  )
+                }
+                countingNote={
+                  credits
+                    ? 'ডাউনলোড শেষ হলে তবেই ক্রেডিট কাটে, বাতিল বা ব্যর্থ হলে কাটে না।'
+                    : 'শুধু সম্পূর্ণ ডাউনলোড দৈনিক সীমায় গোনা হয়।'
+                }
                 headingRef={headingRef}
               />
             </div>
           </>
-        ) : (
-          <GettingStarted
-            help={
-              <TutorialButton
-                tutorial={DOWNLOAD_TUTORIAL}
-                label={DOWNLOAD_TUTORIAL.video ? 'ভিডিও গাইড দেখুন' : 'বিস্তারিত নিয়ম দেখুন'}
-                className="btn-outline btn-sm"
+        ) : photos ? null : (
+          <div className="space-y-8 sm:space-y-12">
+            <InstallBanner />
+            <GettingStarted />
+          </div>
+        )}
+        {/* Only hidden while one of its videos is open or the album is on its way, so the chosen photos stay chosen. */}
+        {photos && (
+          <div hidden={analyzing || result !== null}>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-12">
+              <div className="lg:sticky lg:top-24">
+                <PostSummary gallery={photos.gallery} onReset={startOver} resetDisabled={savingPhotos} />
+              </div>
+              <PhotoGallery
+                key={photos.key}
+                gallery={photos.gallery}
+                url={photos.url}
+                wholeAlbum={photos.wholeAlbum}
+                onOpenVideo={video => void lookUp(video.page, 'facebook', { fromGallery: true })}
+                onWholeAlbum={() => void lookUp(photos.url, 'facebook', { wholeAlbum: true, fromGallery: true })}
+                onReload={() => void lookUp(photos.url, 'facebook', { wholeAlbum: photos.wholeAlbum, fromGallery: true })}
+                onBusyChange={setSavingPhotos}
+                onSaved={() => setSavedOne(true)}
+                onReport={reportPhotosProblem}
+                rules={credits && rules}
+                onBalance={onBalance}
+                onShort={cost => {
+                  setTopup({ cost })
+                  refresh().catch(() => undefined)
+                }}
+                headingRef={photosHeadingRef}
               />
-            }
-          />
+            </div>
+          </div>
         )}
       </div>
+
+      <TopupDialog
+        open={topup !== null}
+        onClose={() => {
+          setTopup(null)
+          refresh().catch(() => undefined)
+        }}
+        cost={topup?.cost ?? null}
+        balance={credits?.balance ?? 0}
+      />
 
       <MoreDownloadsDialog open={moreOpen} onClose={() => setMoreOpen(false)} user={user} usage={usage} />
 
@@ -912,11 +1094,6 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
         open={Boolean(authIssue)}
         onClose={() => setAuthIssue(null)}
         size="sm"
-        icon={
-          <span className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center">
-            <LogIn className="w-5 h-5 text-amber-300" aria-hidden="true" />
-          </span>
-        }
         title={sessionExpired ? 'আবার সাইন ইন করুন' : 'ডাউনলোড করা যাচ্ছে না'}
         description={authIssue}
         footer={
@@ -925,7 +1102,6 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
               এখন না
             </button>
             <button type="button" onClick={goToSignIn} className="btn-primary" data-autofocus>
-              <LogIn className="w-4 h-4" aria-hidden="true" />
               {sessionExpired ? 'আবার সাইন ইন করুন' : 'সাইন আউট'}
             </button>
           </>

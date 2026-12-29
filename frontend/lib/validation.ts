@@ -291,7 +291,7 @@ export function validateDailyLimit(input: string | number | null | undefined): V
   return ok(value)
 }
 
-// ── Video links ───────────────────────────────────────────────────────────────
+// ── Video and photo links ─────────────────────────────────────────────────────
 
 /** Platforms the downloader accepts. */
 export type Platform = 'youtube' | 'facebook' | 'instagram'
@@ -336,8 +336,18 @@ export function detectPlatform(url: string | null | undefined): Platform | null 
   return null
 }
 
+/** Facebook addresses that are always one video. Posts, share links and groups can hold photos too. */
+const FACEBOOK_VIDEO_PATH = /^\/(?:reel|watch|share\/[vr])(?:\/|$)|^\/video\.php$|^\/[^/]+\/videos\/./i
+
+/** True for links that may show photos: those are looked up with findPhotos() first. */
+export function mayHavePhotos(url: string): boolean {
+  if (detectPlatform(url) !== 'facebook') return false
+  const { hostname, pathname } = new URL(url.trim())
+  return !/(?:^|\.)fb\.watch$/i.test(hostname) && !FACEBOOK_VIDEO_PATH.test(pathname)
+}
+
 /**
- * Check a pasted video link before analysing it. Adds a missing `https://`
+ * Check a pasted link before looking it up. Adds a missing `https://`
  * (people often copy "youtube.com/watch?v=…" without it); send `value`.
  */
 export function validateVideoUrl(

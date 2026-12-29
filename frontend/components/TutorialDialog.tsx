@@ -67,15 +67,6 @@ export function TutorialModal({ tutorial, open, onClose }: { tutorial: Tutorial;
       open={open}
       onClose={onClose}
       size={video ? 'video' : 'lg'}
-      icon={
-        <span className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-          {video ? (
-            <CirclePlay className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-          ) : (
-            <BookOpen className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-          )}
-        </span>
-      }
       title={tutorial.title}
       description={tutorial.description}
       footer={
@@ -86,23 +77,19 @@ export function TutorialModal({ tutorial, open, onClose }: { tutorial: Tutorial;
     >
       {video && <TutorialVideoPlayer video={video} />}
 
-      {video && <h3 className="mb-3 text-[13px] font-semibold text-slate-400">ধাপে ধাপে</h3>}
-      <ol className="space-y-3.5">
+      {video && <h3 className="mb-2 text-sm font-medium text-slate-400">ধাপে ধাপে</h3>}
+      <ol>
         {tutorial.steps.map((step, index) => (
-          <li key={step.title} className="flex gap-3">
-            <span
-              className="w-7 h-7 flex-shrink-0 rounded-full bg-indigo-600 text-[#fff] text-[13px] font-bold flex items-center justify-center"
-              style={{ fontFamily: 'var(--font-display)' }}
-              aria-hidden="true"
-            >
+          <li key={step.title} className="flex gap-4 border-t border-line py-3 first:border-t-0 first:pt-1">
+            <span className="w-3 flex-shrink-0 text-[15px] tabular-nums text-slate-500" aria-hidden="true">
               {index + 1}
             </span>
-            <div className="min-w-0 pt-0.5">
-              <p className="text-[14px] font-semibold text-white">
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold text-white">
                 <span className="sr-only">ধাপ {index + 1}: </span>
                 {step.title}
               </p>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-slate-400">{step.text}</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-slate-300">{step.text}</p>
             </div>
           </li>
         ))}
@@ -131,7 +118,7 @@ function TutorialVideoPlayer({ video }: { video: TutorialVideo }) {
   }, [src])
 
   return (
-    <div className="relative mb-5 overflow-hidden rounded-xl border border-white/10 bg-[#0b120e]">
+    <div className="relative mb-5 overflow-hidden rounded-xl bg-[#101613]">
       <video
         key={src}
         ref={ref}

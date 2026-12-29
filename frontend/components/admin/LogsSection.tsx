@@ -6,7 +6,7 @@
 // rows; delete old entries in bulk; export what the filters match as CSV.
 
 import { useState } from 'react'
-import { Download, Eraser, ExternalLink, FileDown, ScrollText, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { Download, ExternalLink, FileDown, ScrollText, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { EmptyState, Pagination, PlatformBadge, Spinner, useConfirm, useToast } from '@/components/ui'
 import {
   adminDeleteLog,
@@ -16,11 +16,11 @@ import {
   type LogEntry,
   type LogFilters,
 } from '@/lib/api'
-import { EMPTY, formatBytes, formatDate, formatRelative, pluralize, toDateInputValue } from '@/lib/format'
+import { EMPTY, formatBytes, formatDate, formatNumber, formatRelative, pluralize, toDateInputValue } from '@/lib/format'
 import { PLATFORMS, PLATFORM_LABELS } from '@/lib/validation'
 import { useAdmin, type NavigationIntent } from './AdminContext'
 import { useAdminQuery, useBusy, useDebouncedValue } from './hooks'
-import { Checkbox, QueryError, SectionHeader, SkeletonRows } from './parts'
+import { CHOICE, Checkbox, QueryError, SectionHeader, SkeletonRows, TABLE_HEAD } from './parts'
 import { PurgeLogsDialog } from './PurgeLogsDialog'
 
 type LogsIntent = Extract<NavigationIntent, { section: 'logs' }>
@@ -211,8 +211,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
               {exporting ? <Spinner size="sm" label={null} /> : <FileDown className="w-4 h-4" aria-hidden="true" />}
               {exporting ? 'Exporting…' : 'Export CSV'}
             </button>
-            <button type="button" onClick={() => setPurgeOpen(true)} className="btn-outline text-red-300 hover:text-red-200">
-              <Eraser className="w-4 h-4" aria-hidden="true" />
+            <button type="button" onClick={() => setPurgeOpen(true)} className="btn-outline">
               Delete old entries
             </button>
           </>
@@ -220,13 +219,13 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
       />
 
       {/* Filters */}
-      <div className="surface-card p-3 sm:p-4 mb-4 space-y-3">
+      <div className="mb-5 space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <label htmlFor="logs-search" className="sr-only">
               Search download history
             </label>
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" aria-hidden="true" />
             <input
               id="logs-search"
               type="search"
@@ -238,7 +237,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
               placeholder="Search title, link or user"
               autoComplete="off"
               spellCheck={false}
-              className="input-field pl-10 pr-10 py-2.5"
+              className="input-field !pl-9 !pr-10"
             />
             {search && (
               <button
@@ -248,7 +247,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
                   resetPage()
                 }}
                 aria-label="Clear search"
-                className="absolute right-1 top-1/2 -translate-y-1/2 btn-icon"
+                className="absolute right-0 top-1/2 -translate-y-1/2 btn-icon"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -263,11 +262,9 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
           >
             <span className="inline-flex items-center gap-2">
               <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-              Platform & dates
+              Platform and dates
             </span>
-            {extraFilters > 0 && (
-              <span className="rounded-full bg-indigo-500/20 px-2 text-[11px] font-semibold text-indigo-200">{extraFilters} on</span>
-            )}
+            {extraFilters > 0 && <span className="text-xs text-indigo-400">{extraFilters} on</span>}
           </button>
           <div id="logs-more-filters" className={`${moreFilters ? '' : 'max-sm:hidden'} sm:w-44`}>
             <label htmlFor="logs-platform" className="sr-only">
@@ -280,7 +277,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
                 setPlatform(e.target.value)
                 resetPage()
               }}
-              className="input-field py-2.5"
+              className="input-field"
             >
               <option value="">All platforms</option>
               {PLATFORMS.map(key => (
@@ -295,7 +292,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
         <div className={`${moreFilters ? '' : 'max-sm:hidden'} flex flex-col gap-3 lg:flex-row lg:items-end`}>
           <div className="grid grid-cols-2 gap-2 lg:w-[22rem]">
             <div>
-              <label htmlFor="logs-from" className="block mb-1 text-xs text-slate-400">
+              <label htmlFor="logs-from" className="mb-1 block text-xs text-slate-400">
                 From
               </label>
               <input
@@ -308,11 +305,11 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
                   resetPage()
                 }}
                 aria-invalid={rangeInvalid ? true : undefined}
-                className="input-field py-2 [color-scheme:dark]"
+                className="input-field"
               />
             </div>
             <div>
-              <label htmlFor="logs-to" className="block mb-1 text-xs text-slate-400">
+              <label htmlFor="logs-to" className="mb-1 block text-xs text-slate-400">
                 To
               </label>
               <input
@@ -325,7 +322,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
                   resetPage()
                 }}
                 aria-invalid={rangeInvalid ? true : undefined}
-                className="input-field py-2 [color-scheme:dark]"
+                className="input-field"
               />
             </div>
           </div>
@@ -336,11 +333,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
                 type="button"
                 aria-pressed={activePreset === preset.id}
                 onClick={() => applyPreset(preset.days)}
-                className={`h-10 rounded-lg border px-3 text-[13px] font-medium transition-colors ${
-                  activePreset === preset.id
-                    ? 'border-indigo-500/40 bg-indigo-500/15 text-white'
-                    : 'border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
-                }`}
+                className={CHOICE}
               >
                 {preset.label}
               </button>
@@ -351,7 +344,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
         {(user || filtered || rangeInvalid) && (
           <div className="flex flex-wrap items-center gap-2" aria-live="polite">
             {user && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 pl-3 pr-1 text-[13px] text-indigo-100">
+              <span className="inline-flex items-center gap-1 rounded-xl border border-line bg-band pl-3 text-[13px] text-slate-200">
                 User: <span className="max-w-[12rem] truncate font-medium">{user.label}</span>
                 <button
                   type="button"
@@ -360,7 +353,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
                     resetPage()
                   }}
                   aria-label="Show all users"
-                  className="w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-white/10"
+                  className="btn-icon"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
@@ -368,7 +361,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
             )}
             {rangeInvalid && <span className="text-xs text-red-400">The start date must be on or before the end date.</span>}
             {filtered && (
-              <button type="button" onClick={clearFilters} className="btn-ghost btn-sm px-2 text-indigo-300 hover:text-indigo-200">
+              <button type="button" onClick={clearFilters} className="text-link text-[13px]">
                 Clear all filters
               </button>
             )}
@@ -433,7 +426,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
         )}
 
         {query.data && total > 0 && (
-          <div className="border-t border-white/[0.06] px-4 sm:px-5 py-3">
+          <div className="border-t border-line px-4 sm:px-5 py-3">
             <Pagination
               page={page}
               pageSize={pageSize}
@@ -459,7 +452,7 @@ export function LogsSection({ intent }: { intent?: LogsIntent }) {
           <div
             role="region"
             aria-label="Bulk actions"
-            className="flex flex-wrap items-center gap-2 rounded-2xl border border-indigo-500/30 bg-[#151829]/95 backdrop-blur-md px-3 py-2.5 shadow-2xl shadow-black/50"
+            className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-raised px-3 py-2.5 shadow-pop"
           >
             <p className="mr-auto pl-1 text-[13px] text-slate-200" aria-live="polite">
               <span className="font-semibold text-white">{selectedIds.length}</span> selected
@@ -500,9 +493,9 @@ interface LogsTableProps {
 }
 
 function LogMeta({ log }: { log: LogEntry }) {
-  const parts = [log.quality, log.file_size ? formatBytes(log.file_size) : null, hostOf(log.url)].filter(Boolean)
+  const parts = [log.quality, log.file_size ? formatBytes(log.file_size) : null, log.platform ? null : hostOf(log.url)].filter(Boolean)
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
       {log.platform && <PlatformBadge platform={log.platform} />}
       {parts.map((part, index) => (
         <span key={index} className="whitespace-nowrap">
@@ -515,13 +508,13 @@ function LogMeta({ log }: { log: LogEntry }) {
 
 function LogTitle({ log }: { log: LogEntry }) {
   const href = safeHref(log.url)
-  const title = log.title?.trim() || 'Untitled video'
+  const title = log.title?.trim() || 'Untitled'
   return href ? (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      className="block truncate text-sm font-medium text-white hover:text-indigo-200 hover:underline underline-offset-2"
+      className="block truncate text-sm font-medium text-white hover:underline underline-offset-2"
       title={title}
     >
       {title}
@@ -545,7 +538,7 @@ function LogUser({ log, onFilterUser }: { log: LogEntry; onFilterUser: (log: Log
     <button
       type="button"
       onClick={() => onFilterUser(log)}
-      className="block max-w-full truncate text-left text-[13px] text-slate-300 hover:text-indigo-200 hover:underline underline-offset-2"
+      className="block max-w-full truncate text-left text-[13px] text-slate-300 hover:text-white hover:underline underline-offset-2"
       title="Show only this user’s downloads"
     >
       {log.identifier}
@@ -558,7 +551,7 @@ function RowButtons({ log, busy, onDelete }: { log: LogEntry; busy: Record<strin
   return (
     <div className="flex items-center justify-end gap-1">
       {href && (
-        <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="btn-icon" aria-label="Open video link" title="Open video link">
+        <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="btn-icon" aria-label="Open link" title="Open link">
           <ExternalLink className="w-4 h-4" aria-hidden="true" />
         </a>
       )}
@@ -566,7 +559,7 @@ function RowButtons({ log, busy, onDelete }: { log: LogEntry; busy: Record<strin
         type="button"
         onClick={() => onDelete(log)}
         disabled={Boolean(busy[log.id]) || Boolean(busy.bulk)}
-        className="btn-icon hover:!text-red-300 hover:!bg-red-500/10"
+        className="btn-icon hover:!text-red-300"
         aria-label="Delete entry"
         title="Delete entry"
       >
@@ -583,8 +576,8 @@ function LogsTable({ items, selectedIds, allSelected, onToggle, onToggleAll, bus
       <table className="hidden md:table w-full table-fixed text-left">
         <caption className="sr-only">Download history</caption>
         <thead>
-          <tr className="border-b border-white/[0.06] text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-            <th scope="col" className="w-12 py-3 pl-5 pr-1">
+          <tr className={TABLE_HEAD}>
+            <th scope="col" className="w-12 pl-5 pr-1">
               <Checkbox
                 checked={allSelected}
                 indeterminate={selectedIds.length > 0 && !allSelected}
@@ -592,19 +585,28 @@ function LogsTable({ items, selectedIds, allSelected, onToggle, onToggleAll, bus
                 label="Select all entries on this page"
               />
             </th>
-            <th scope="col" className="py-3 px-3">Video</th>
-            <th scope="col" className="w-[24%] py-3 px-3">User</th>
-            <th scope="col" className="w-[150px] py-3 px-3">When</th>
-            <th scope="col" className="w-[100px] py-3 pl-3 pr-5">
+            <th scope="col" className="px-3">
+              Download
+            </th>
+            <th scope="col" className="w-[22%] px-3">
+              User
+            </th>
+            <th scope="col" className="w-[76px] px-3 text-right">
+              Credits
+            </th>
+            <th scope="col" className="w-[172px] px-3">
+              When
+            </th>
+            <th scope="col" className="w-[100px] pl-3 pr-4">
               <span className="sr-only">Actions</span>
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/[0.05]">
+        <tbody className="divide-y divide-line">
           {items.map(log => {
             const selected = selectedIds.includes(log.id)
             return (
-              <tr key={log.id} className={selected ? 'bg-indigo-500/[0.06]' : 'hover:bg-white/[0.02]'}>
+              <tr key={log.id} className={selected ? 'bg-indigo-950' : 'hover:bg-band'}>
                 <td className="py-3 pl-5 pr-1 align-top pt-4">
                   <Checkbox checked={selected} onChange={on => onToggle(log.id, on)} label={`Select ${log.title || log.url}`} />
                 </td>
@@ -615,11 +617,12 @@ function LogsTable({ items, selectedIds, allSelected, onToggle, onToggleAll, bus
                 <td className="py-3 px-3 min-w-0">
                   <LogUser log={log} onFilterUser={onFilterUser} />
                 </td>
+                <td className="py-3 px-3 text-right text-[13px] tabular-nums text-slate-200">{formatNumber(log.credits)}</td>
                 <td className="py-3 px-3">
                   <p className="text-[13px] text-slate-300">{formatRelative(log.created_at)}</p>
-                  <p className="text-[11px] text-slate-500">{formatDate(log.created_at)}</p>
+                  <p className="text-xs text-slate-400">{formatDate(log.created_at)}</p>
                 </td>
-                <td className="py-3 pl-3 pr-5">
+                <td className="py-3 pl-3 pr-4">
                   <RowButtons log={log} busy={busy} onDelete={onDelete} />
                 </td>
               </tr>
@@ -628,39 +631,37 @@ function LogsTable({ items, selectedIds, allSelected, onToggle, onToggleAll, bus
         </tbody>
       </table>
 
-      {/* Phones */}
+      {/* Phones: the title opens the link, and selected entries can be deleted. */}
       <div className="md:hidden">
-        <div className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-2.5">
+        <div className="flex items-center gap-3 border-b border-line px-4 py-2.5">
           <Checkbox
             checked={allSelected}
             indeterminate={selectedIds.length > 0 && !allSelected}
             onChange={onToggleAll}
             label="Select all entries on this page"
           />
-          <span className="text-xs text-slate-500">Select all on this page</span>
+          <span className="text-xs text-slate-400">Select all on this page</span>
         </div>
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="divide-y divide-line">
           {items.map(log => {
             const selected = selectedIds.includes(log.id)
             return (
-              <li key={log.id} className={`flex items-start gap-3 px-4 py-3.5 ${selected ? 'bg-indigo-500/[0.06]' : ''}`}>
-                <div className="pt-2">
+              <li key={log.id} className={`flex items-start gap-3 px-4 py-3.5 ${selected ? 'bg-indigo-950' : ''}`}>
+                <div className="pt-0.5">
                   <Checkbox checked={selected} onChange={on => onToggle(log.id, on)} label={`Select ${log.title || log.url}`} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <LogTitle log={log} />
                   <LogMeta log={log} />
-                  <div className="mt-1.5 flex items-center gap-2 text-xs text-slate-500 min-w-0">
+                  <div className="mt-1.5 flex items-center gap-2 text-xs text-slate-400 min-w-0">
                     <span className="min-w-0 flex-1">
                       <LogUser log={log} onFilterUser={onFilterUser} />
                     </span>
-                    <span className="flex-shrink-0" title={formatDate(log.created_at)}>
+                    <span className="flex-shrink-0 tabular-nums" title={formatDate(log.created_at)}>
+                      {log.credits !== null && `${pluralize(log.credits, 'credit')} · `}
                       {formatRelative(log.created_at)}
                     </span>
                   </div>
-                </div>
-                <div className="-mr-2 flex-shrink-0">
-                  <RowButtons log={log} busy={busy} onDelete={onDelete} />
                 </div>
               </li>
             )

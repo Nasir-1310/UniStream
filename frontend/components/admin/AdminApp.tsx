@@ -42,13 +42,13 @@ export default function AdminApp() {
   // so the forced setup form doesn't ask for it again. Bound to that session.
   const [setupPassword, setSetupPassword] = useState<{ token: string; password: string } | null>(null)
 
-  // The admin panel keeps the dark English theme; the public site is light.
+  // The admin panel is in English, with smaller text than the Bangla site.
   // (app/layout.tsx sets it before the first paint; this covers in-app navigation.)
   useEffect(() => {
     const root = document.documentElement
-    root.dataset.theme = 'dark'
+    root.dataset.theme = 'admin'
     return () => {
-      root.dataset.theme = 'light'
+      root.dataset.theme = 'site'
     }
   }, [])
 
@@ -64,7 +64,7 @@ export default function AdminApp() {
   if (!ready) {
     // Server render / hydration: web storage isn't readable yet.
     return (
-      <div className="min-h-svh flex flex-col bg-[#0d0f1a]">
+      <div className="min-h-svh flex flex-col">
         <Navbar showAuth={false} homeHref="/" />
         <main id="main" className="flex-1">
           <PageLoader label="Loading admin…" />

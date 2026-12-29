@@ -52,7 +52,7 @@ export function MigrationPanel({
             <li>Copy the upgrade script.</li>
             <li>
               Open the{' '}
-              <a href={SUPABASE_SQL_EDITOR} target="_blank" rel="noopener noreferrer" className="text-indigo-300 underline underline-offset-2 hover:text-indigo-200">
+              <a href={SUPABASE_SQL_EDITOR} target="_blank" rel="noopener noreferrer" className="text-link">
                 Supabase SQL editor
               </a>{' '}
               for your project, paste the script and press <span className="font-semibold text-white">Run</span>. It’s safe to run more than once.
@@ -66,7 +66,7 @@ export function MigrationPanel({
               </summary>
               <ul className="mt-1 flex flex-wrap gap-1.5">
                 {schema.missing.map(item => (
-                  <li key={item} className="rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 font-mono text-[11px] text-slate-300">
+                  <li key={item} className="rounded-md bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-slate-300">
                     {item}
                   </li>
                 ))}
@@ -88,13 +88,13 @@ export function MigrationPanel({
         </button>
       </div>
 
-      <details className="group rounded-xl border border-white/[0.07] bg-[#0b0d17]" open={!compact && !schema.ready}>
+      <details className="rounded-xl border border-line" open={!compact && !schema.ready}>
         <summary className="flex cursor-pointer select-none items-center gap-2 px-3.5 py-2.5 text-[13px] text-slate-300 hover:text-white">
           <Database className="w-4 h-4 text-slate-500" aria-hidden="true" />
           supabase_migration_v2.sql
           <span className="ml-auto text-xs text-slate-500">{schema.migration_sql.split('\n').length} lines</span>
         </summary>
-        <pre className="max-h-80 overflow-auto border-t border-white/[0.06] p-3.5 text-[11px] leading-relaxed text-slate-300 whitespace-pre">
+        <pre className="max-h-80 overflow-auto border-t border-line bg-band p-3.5 text-[11px] leading-relaxed text-slate-300 whitespace-pre">
           {schema.migration_sql}
         </pre>
       </details>

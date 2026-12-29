@@ -7,7 +7,6 @@
 // promise-based useConfirm() for a quick yes/no before acting.
 
 import { createContext, useCallback, useContext, useId, useMemo, useState, type ReactNode } from 'react'
-import { AlertTriangle, HelpCircle, ShieldAlert } from 'lucide-react'
 import { apiErrorMessage } from '@/lib/api'
 import { Modal } from './Modal'
 import { Spinner } from './Spinner'
@@ -42,24 +41,6 @@ export interface ConfirmDialogProps {
   children?: ReactNode
 }
 
-const TONE_STYLES: Record<ConfirmTone, { button: string; iconBox: string; Icon: typeof HelpCircle }> = {
-  danger: {
-    button: 'btn-danger',
-    iconBox: 'bg-red-500/10 border-red-500/25 text-red-400',
-    Icon: ShieldAlert,
-  },
-  warning: {
-    button: 'btn-primary',
-    iconBox: 'bg-amber-500/10 border-amber-500/25 text-amber-400',
-    Icon: AlertTriangle,
-  },
-  primary: {
-    button: 'btn-primary',
-    iconBox: 'bg-indigo-500/10 border-indigo-500/25 text-indigo-300',
-    Icon: HelpCircle,
-  },
-}
-
 export function ConfirmDialog({
   open,
   title,
@@ -76,7 +57,6 @@ export function ConfirmDialog({
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const busy = loading || running
-  const style = TONE_STYLES[tone]
 
   const close = () => {
     if (busy) return
@@ -113,11 +93,6 @@ export function ConfirmDialog({
       title={title}
       size="sm"
       dismissible={!busy}
-      icon={
-        <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${style.iconBox}`}>
-          <style.Icon className="w-5 h-5" aria-hidden="true" />
-        </div>
-      }
     >
       {/* Remounts on every open, so the typed confirmation text starts empty. */}
       <ConfirmBody
@@ -125,7 +100,6 @@ export function ConfirmDialog({
         requireText={requireText}
         cancelLabel={cancelLabel}
         confirmLabel={confirmLabel}
-        buttonClass={style.button}
         tone={tone}
         busy={busy}
         error={error}
@@ -143,7 +117,6 @@ interface ConfirmBodyProps {
   requireText?: string
   cancelLabel: string
   confirmLabel: string
-  buttonClass: string
   tone: ConfirmTone
   busy: boolean
   error: string | null
@@ -157,7 +130,6 @@ function ConfirmBody({
   requireText,
   cancelLabel,
   confirmLabel,
-  buttonClass,
   tone,
   busy,
   error,
@@ -199,7 +171,7 @@ function ConfirmBody({
       )}
 
       <div aria-live="assertive" className="empty:hidden">
-        {error && <p className="mt-3 rounded-lg border border-red-500/25 bg-red-500/[0.07] px-3 py-2 text-[13px] text-red-300">{error}</p>}
+        {error && <p className="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-[13px] text-red-300">{error}</p>}
       </div>
 
       <div className="mt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
@@ -217,7 +189,7 @@ function ConfirmBody({
           type="submit"
           disabled={busy || !matches}
           data-autofocus={tone !== 'danger' && !requireText ? true : undefined}
-          className={`${buttonClass} w-full sm:w-auto`}
+          className={`${tone === 'danger' ? 'btn-danger' : 'btn-primary'} w-full sm:w-auto`}
         >
           {busy && <Spinner size="sm" label={null} />}
           {confirmLabel}

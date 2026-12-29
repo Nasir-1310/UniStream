@@ -9,13 +9,13 @@ import {
   Ban,
   CircleCheck,
   Clock3,
+  Coins,
   History,
   KeyRound,
   Pencil,
   RotateCcw,
   ShieldCheck,
   Trash2,
-  type LucideIcon,
 } from 'lucide-react'
 import { Spinner, useConfirm, useToast } from '@/components/ui'
 import {
@@ -36,7 +36,7 @@ import { useBusy } from './hooks'
 
 export function useUserActions(options: { onRemoved?: (ids: string[]) => void } = {}) {
   const { onRemoved } = options
-  const { reportError, invalidate, presentCredentials, editUser, navigate } = useAdmin()
+  const { reportError, invalidate, presentCredentials, editUser, navigate, creditsOn } = useAdmin()
   const confirm = useConfirm()
   const toast = useToast()
   const { busy, run } = useBusy()
@@ -123,7 +123,7 @@ export function useUserActions(options: { onRemoved?: (ids: string[]) => void } 
         toast.success(`${userLabel(result.user)} ${done}`, {
           description:
             status === 'approved' && !result.user.has_password
-              ? 'They have no password yet — use “Send password” so they can sign in.'
+              ? 'They have no password yet. Use “Send password” so they can sign in.'
               : undefined,
         })
       },
@@ -239,7 +239,10 @@ export function useUserActions(options: { onRemoved?: (ids: string[]) => void } 
 
   /** Menu entries for a user, depending on its status. */
   const menuItems = (user: AdminUser): ActionMenuItem[] => {
-    const items: ActionMenuItem[] = [{ key: 'edit', label: 'View & edit', icon: Pencil, onSelect: () => editUser(user) }]
+    const items: ActionMenuItem[] = [{ key: 'edit', label: 'Details', icon: Pencil, onSelect: () => editUser(user) }]
+    if (creditsOn) {
+      items.push({ key: 'credits', label: 'Credits', icon: Coins, onSelect: () => editUser(user, 'credits') })
+    }
     if (user.status === 'pending') {
       items.push({ key: 'approve', label: 'Approve & send password', icon: CircleCheck, onSelect: () => void approve(user) })
     }
@@ -255,7 +258,8 @@ export function useUserActions(options: { onRemoved?: (ids: string[]) => void } 
         onSelect: () => void sendPassword(user),
       })
     }
-    if (user.used_today > 0) {
+    // Only the daily limit counts them, and that is off while credits are on.
+    if (user.used_today > 0 && !creditsOn) {
       items.push({ key: 'reset', label: 'Reset today’s downloads', icon: RotateCcw, onSelect: () => void resetUsage(user) })
     }
     if (user.total_downloads > 0) {
@@ -284,54 +288,66 @@ export function useUserActions(options: { onRemoved?: (ids: string[]) => void } 
 export type UserActions = ReturnType<typeof useUserActions>
 
 /** The main action for a user's status, shown as a button next to the ⋮ menu. */
-function primaryAction(user: AdminUser, actions: UserActions): { label: string; icon: LucideIcon; run: () => void; tone: string } | null {
+function primaryAction(user: AdminUser, actions: UserActions): { label: string; run: () => void; tone: string } | null {
   if (user.status === 'pending') {
-    return { label: 'Approve', icon: CircleCheck, run: () => void actions.approve(user), tone: 'approve' }
+    return { label: 'Approve', run: () => void actions.approve(user), tone: 'approve' }
   }
   if (user.status === 'blocked') {
-    return { label: 'Unblock', icon: ShieldCheck, run: () => void actions.setStatus(user, 'approved'), tone: 'neutral' }
+    return { label: 'Unblock', run: () => void actions.setStatus(user, 'approved'), tone: 'neutral' }
   }
   if (!user.has_password) {
-    return { label: 'Send password', icon: KeyRound, run: () => void actions.sendPassword(user), tone: 'neutral' }
+    return { label: 'Send password', run: () => void actions.sendPassword(user), tone: 'neutral' }
   }
   return null
 }
 
-/** Primary action button + ⋮ menu for one user. */
-export function UserRowActions({ user, actions, fullWidth = false }: { user: AdminUser; actions: UserActions; fullWidth?: boolean }) {
+interface RowActionProps {
+  user: AdminUser
+  actions: UserActions
+}
+
+/** What a user needs most (approve, unblock, a password), or what is being done; nothing for the rest. */
+export function UserMainAction({ user, actions, className = '' }: RowActionProps & { className?: string }) {
   const busyLabel = actions.busy[user.id]
   const primary = primaryAction(user, actions)
-  const busyBulk = Boolean(actions.busy.bulk)
+  if (busyLabel) {
+    return (
+      <span className={`inline-flex h-10 items-center gap-2 whitespace-nowrap text-xs text-slate-400 ${className}`} role="status">
+        <Spinner size="sm" label={null} />
+        {busyLabel}
+      </span>
+    )
+  }
   return (
-    <div className={`flex items-center gap-1.5 ${fullWidth ? 'w-full' : 'justify-end'}`}>
-      {busyLabel ? (
-        <span className={`inline-flex h-10 items-center gap-2 px-2 text-xs text-slate-400 ${fullWidth ? 'flex-1' : ''}`} role="status">
-          <Spinner size="sm" label={null} />
-          {busyLabel}
-        </span>
-      ) : (
-        primary && (
-          <button
-            type="button"
-            onClick={primary.run}
-            disabled={busyBulk}
-            className={`btn-sm inline-flex items-center justify-center gap-1.5 rounded-lg border font-semibold whitespace-nowrap transition-colors
-              disabled:opacity-40 ${fullWidth ? 'flex-1' : ''} ${
-                primary.tone === 'approve'
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
-                  : 'border-white/10 text-slate-200 hover:bg-white/[0.06]'
-              }`}
-          >
-            <primary.icon className="w-4 h-4" aria-hidden="true" />
-            {primary.label}
-          </button>
-        )
-      )}
-      <ActionMenu
-        label={`More actions for ${userLabel(user)}`}
-        items={actions.menuItems(user)}
-        disabled={Boolean(busyLabel) || busyBulk}
-      />
+    primary && (
+      <button
+        type="button"
+        onClick={primary.run}
+        disabled={Boolean(actions.busy.bulk)}
+        className={`whitespace-nowrap ${primary.tone === 'approve' ? 'btn-primary btn-sm' : 'btn-outline'} ${className}`}
+      >
+        {primary.label}
+      </button>
+    )
+  )
+}
+
+export function UserMenu({ user, actions }: RowActionProps) {
+  return (
+    <ActionMenu
+      label={`More actions for ${userLabel(user)}`}
+      items={actions.menuItems(user)}
+      disabled={Boolean(actions.busy[user.id] || actions.busy.bulk)}
+    />
+  )
+}
+
+/** Both side by side. */
+export function UserRowActions(props: RowActionProps) {
+  return (
+    <div className="flex items-center justify-end gap-1.5">
+      <UserMainAction {...props} />
+      <UserMenu {...props} />
     </div>
   )
 }

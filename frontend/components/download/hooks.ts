@@ -53,6 +53,14 @@ export function useOnline(): boolean {
   )
 }
 
+// ── iPhone and iPad ───────────────────────────────────────────────────────────
+
+/** iPhones and iPads save files their own way. Only call this in the browser. */
+export function isIos(): boolean {
+  const ua = navigator.userAgent
+  return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+}
+
 // ── In-app browsers ───────────────────────────────────────────────────────────
 // Links shared in Messenger, Facebook or Instagram open in the app's built-in
 // browser, which often ignores file downloads. Most of our users arrive that

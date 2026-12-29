@@ -4,7 +4,7 @@
 // only when there is no connection does a page load get the cached offline
 // page instead of the browser's error screen. API calls, the download
 // progress stream and file downloads are never touched.
-const CACHE = 'unistream-offline-v1'
+const CACHE = 'unistream-offline-v3'
 const OFFLINE_URL = '/offline.html'
 
 self.addEventListener('install', event => {

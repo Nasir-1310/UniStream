@@ -2,24 +2,20 @@
 // components/Navbar.tsx
 //
 // Sticky top bar used on every user-facing page. Reads the session itself,
-// so pages just render <Navbar />: signed-in users see today's usage and an
-// account menu; visitors see "Sign in".
+// so pages just render <Navbar />: signed-in users see their pages, the
+// credits they have left and an account menu; visitors see the home page's
+// sections (where there is room) and "Sign in". Both can install the app.
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import Link from 'next/link'
-import {
-  AlertTriangle,
-  ChevronDown,
-  Download,
-  Infinity as InfinityIcon,
-  LogIn,
-  LogOut,
-  UserCircle,
-} from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import { AlertTriangle, ChevronDown, Coins, Download, LogOut, UserCircle } from 'lucide-react'
 import { BrandLockup } from '@/components/Brand'
+import { InstallButton } from '@/components/InstallApp'
 import { useSession } from '@/lib/auth'
 import type { PublicUser, Usage } from '@/lib/api'
-import { formatPhone, formatTime, initials } from '@/lib/format'
+import { creditsBn } from '@/lib/credits'
+import { formatNumber, formatPhone, formatTime, initials } from '@/lib/format'
 
 export interface NavbarProps {
   /** Show the session controls (usage pill, account menu / Sign in). Default true. */
@@ -30,35 +26,73 @@ export interface NavbarProps {
   homeHref?: string
 }
 
+const HOME_SECTIONS = [
+  { href: '/#price', label: 'দাম' },
+  { href: '/#faq', label: 'প্রশ্নোত্তর' },
+  { href: '/#contact', label: 'যোগাযোগ' },
+]
+
+/** Where a signed-in user goes. */
+const APP_PAGES = [
+  { href: '/download', label: 'ডাউনলোড' },
+  { href: '/credits', label: 'ক্রেডিট' },
+  { href: '/account', label: 'অ্যাকাউন্ট' },
+]
+
 export default function Navbar({ showAuth = true, rightSlot, homeHref }: NavbarProps) {
   const { user, loading, signOut } = useSession()
+  const pathname = usePathname()
+  const links = user ? APP_PAGES.filter(({ href }) => href !== '/credits' || user.credits) : HOME_SECTIONS
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-page/85 backdrop-blur-md supports-[backdrop-filter]:bg-page/70">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
+    <header className="site-header">
+      <div className="container-page flex h-[var(--header-height)] items-center justify-between gap-3 sm:gap-6">
         <Link
           href={homeHref ?? (user ? '/download' : '/')}
-          className="flex items-center flex-shrink-0 rounded-lg py-2 -my-2"
+          className="-my-2 flex flex-shrink-0 items-center rounded-lg py-2"
           aria-label="UniStream Downloader হোম"
         >
           <BrandLockup hideWordmarkBelow360 />
         </Link>
 
-        <div className="flex items-center gap-2 min-w-0">
+        {showAuth && !loading && (
+          <nav aria-label="প্রধান মেনু" className="mr-auto hidden items-center md:flex">
+            {links.map(({ href, label }) => {
+              const here = pathname === href
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={here ? 'page' : undefined}
+                  className={`inline-flex h-10 items-center rounded-lg px-3 text-[15px] transition-colors hover:text-white ${
+                    here ? 'font-medium text-white' : 'text-slate-400'
+                  }`}
+                >
+                  {label}
+                </Link>
+              )
+            })}
+          </nav>
+        )}
+
+        <div className="flex min-w-0 items-center gap-2">
           {rightSlot}
           {showAuth &&
             (loading ? (
-              <div className="h-10 w-24 rounded-full shimmer" aria-hidden="true" />
+              <div className="h-9 w-24 rounded-lg shimmer" aria-hidden="true" />
             ) : user ? (
               <>
-                <UsagePill usage={user.usage} />
+                <InstallButton className="btn-ghost max-md:hidden" label="অ্যাপ ইনস্টল" />
+                {user.credits ? <CreditsLink balance={user.credits.balance} /> : <UsageLink usage={user.usage} />}
                 <AccountMenu user={user} onSignOut={signOut} />
               </>
             ) : (
-              <Link href="/#auth" className="btn-outline">
-                <LogIn className="w-4 h-4" aria-hidden="true" />
-                সাইন ইন
-              </Link>
+              <>
+                <InstallButton className="btn-outline whitespace-nowrap" label="অ্যাপ ইনস্টল" shortLabel="অ্যাপ" />
+                <Link href="/#auth" className="btn-primary btn-sm whitespace-nowrap">
+                  সাইন ইন
+                </Link>
+              </>
             ))}
         </div>
       </div>
@@ -66,46 +100,30 @@ export default function Navbar({ showAuth = true, rightSlot, homeHref }: NavbarP
   )
 }
 
-// ── Usage pill ────────────────────────────────────────────────────────────────
+// ── What is left ──────────────────────────────────────────────────────────────
 
-function UsagePill({ usage }: { usage: Usage | undefined }) {
-  if (!usage) return null
-  const unlimited = usage.limit === null
-  const remaining = unlimited ? 0 : Math.max(0, usage.remaining ?? (usage.limit ?? 0) - usage.used)
-  const tone = unlimited
-    ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-200'
-    : remaining <= 0
-    ? 'border-red-500/30 bg-red-500/10 text-red-200'
-    : remaining === 1
-    ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
-    : 'border-white/10 bg-white/[0.04] text-slate-200'
-  const description = unlimited
-    ? `আনলিমিটেড ডাউনলোড। আজ ${usage.used}টি।`
-    : `আজ ${usage.limit}টির মধ্যে ${remaining}টি ডাউনলোড বাকি। নতুন করে শুরু হবে ${formatTime(usage.resets_at, usage.timezone)}-এ।`
+const LEFT = 'inline-flex h-10 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-line px-3 text-sm tabular-nums hover:border-slate-600 transition-colors'
 
+function CreditsLink({ balance }: { balance: number }) {
   return (
-    <Link
-      href="/account"
-      title={description}
-      aria-label={`${description} অ্যাকাউন্ট খুলুন।`}
-      className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-full border text-[12px] font-semibold tabular-nums transition-colors hover:brightness-125 ${tone}`}
-    >
-      {unlimited ? (
-        <>
-          <InfinityIcon className="w-4 h-4" aria-hidden="true" />
-          <span className="hidden sm:inline">আনলিমিটেড</span>
-        </>
-      ) : (
-        <>
-          <Download className="w-3.5 h-3.5" aria-hidden="true" />
-          {/* Downloads left today: "2 left" on phones, "2 of 4 left" from sm up. */}
-          <span className="whitespace-nowrap">
-            {remaining}
-            <span className="hidden sm:inline">/{usage.limit}</span>
-            <span className="font-normal opacity-70"> বাকি</span>
-          </span>
-        </>
-      )}
+    <Link href="/credits" className={LEFT} aria-label={`${creditsBn(balance)} আছে। ক্রেডিট পেজ খুলুন।`}>
+      <span className="font-semibold text-white">{formatNumber(balance)}</span>
+      <span className="text-slate-400">ক্রেডিট</span>
+    </Link>
+  )
+}
+
+/** With credits off: the downloads left today. */
+function UsageLink({ usage }: { usage: Usage | undefined }) {
+  if (!usage || usage.limit === null) return null
+  const remaining = Math.max(0, usage.remaining ?? usage.limit - usage.used)
+  const description = `আজ ${usage.limit}টির মধ্যে ${remaining}টি ডাউনলোড বাকি। নতুন করে শুরু হবে ${formatTime(usage.resets_at, usage.timezone)}-এ।`
+  return (
+    <Link href="/account" title={description} aria-label={`${description} অ্যাকাউন্ট খুলুন।`} className={LEFT}>
+      <span className="font-semibold text-white">
+        {remaining}/{usage.limit}
+      </span>
+      <span className="text-slate-400">বাকি</span>
     </Link>
   )
 }
@@ -171,7 +189,7 @@ function AccountMenu({ user, onSignOut }: { user: PublicUser; onSignOut: () => v
   }
 
   const itemClass =
-    'flex w-full items-center gap-3 px-3 h-11 rounded-lg text-[13px] text-slate-200 hover:bg-white/[0.06] focus:bg-white/[0.06] outline-none transition-colors'
+    'flex w-full items-center gap-3 px-3 h-11 rounded-lg text-sm text-slate-200 hover:bg-slate-900 focus:bg-slate-900 outline-none transition-colors'
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -189,15 +207,14 @@ function AccountMenu({ user, onSignOut }: { user: PublicUser; onSignOut: () => v
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={`${displayName}-এর অ্যাকাউন্ট মেনু`}
-        className="flex items-center gap-2 h-10 pl-1 pr-2 sm:pr-3 rounded-full border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] transition-colors"
+        className="flex h-10 items-center gap-1 rounded-xl px-1 transition-colors hover:bg-slate-900"
       >
-        <span className="relative w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center text-[12px] font-bold text-[#fff]">
+        <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-xs font-semibold text-slate-200">
           {initials(user.name || user.email)}
           {user.temp_password && (
             <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-page" aria-hidden="true" />
           )}
         </span>
-        <span className="hidden md:block max-w-[140px] truncate text-[13px] font-medium text-slate-200">{displayName}</span>
         <ChevronDown className={`hidden sm:block w-4 h-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
@@ -208,9 +225,9 @@ function AccountMenu({ user, onSignOut }: { user: PublicUser; onSignOut: () => v
           role="menu"
           aria-label="অ্যাকাউন্ট"
           onKeyDown={onMenuKeyDown}
-          className="ui-menu absolute right-0 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-raised p-1.5 shadow-2xl shadow-black/50 z-40"
+          className="ui-menu absolute right-0 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-line bg-raised p-1.5 shadow-pop z-40"
         >
-          <div className="px-3 pt-2 pb-2.5 mb-1 border-b border-white/[0.06]">
+          <div className="px-3 pt-2 pb-2.5 mb-1 border-b border-line">
             <p className="text-sm font-semibold text-white truncate">{user.name || 'অ্যাকাউন্ট'}</p>
             <p className="text-xs text-slate-500 truncate">{user.email || formatPhone(user.phone)}</p>
           </div>
@@ -221,7 +238,7 @@ function AccountMenu({ user, onSignOut }: { user: PublicUser; onSignOut: () => v
               role="menuitem"
               tabIndex={-1}
               onClick={() => setOpen(false)}
-              className="flex items-start gap-2.5 mx-0.5 mb-1 px-3 py-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[12px] text-amber-200 outline-none focus:ring-2 focus:ring-amber-400/50"
+              className="flex items-start gap-2.5 mx-0.5 mb-1 px-3 py-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200 outline-none focus:ring-2 focus:ring-amber-400/50"
             >
               <AlertTriangle className="w-4 h-4 mt-px flex-shrink-0 text-amber-400" aria-hidden="true" />
               <span>আপনি অস্থায়ী পাসওয়ার্ড ব্যবহার করছেন। এখনই বদলে নিন।</span>
@@ -230,13 +247,19 @@ function AccountMenu({ user, onSignOut }: { user: PublicUser; onSignOut: () => v
 
           <Link href="/download" role="menuitem" tabIndex={-1} onClick={() => setOpen(false)} className={itemClass}>
             <Download className="w-4 h-4 text-slate-400" aria-hidden="true" />
-            ভিডিও ডাউনলোড
+            ভিডিও ও ছবি ডাউনলোড
           </Link>
+          {user.credits && (
+            <Link href="/credits" role="menuitem" tabIndex={-1} onClick={() => setOpen(false)} className={itemClass}>
+              <Coins className="w-4 h-4 text-slate-400" aria-hidden="true" />
+              ক্রেডিট ও টপ-আপ
+            </Link>
+          )}
           <Link href="/account" role="menuitem" tabIndex={-1} onClick={() => setOpen(false)} className={itemClass}>
             <UserCircle className="w-4 h-4 text-slate-400" aria-hidden="true" />
             অ্যাকাউন্ট
           </Link>
-          <div className="my-1 border-t border-white/[0.06]" role="separator" />
+          <div className="my-1 border-t border-line" role="separator" />
           <button
             type="button"
             role="menuitem"

@@ -1,37 +1,30 @@
 // frontend/app/terms/page.tsx
-// Terms of Use (Bangla). Static server component: plain language first, short
-// sections, a table of contents (sticky on desktop, collapsible on phones).
+// Terms of Use (Bangla). Static server component; the layout is LegalPage.
 
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronDown, FileText } from 'lucide-react'
-import Navbar from '@/components/Navbar'
-import Footer from '@/components/Footer'
-import { CONTACT, CONTACT_MAILTO } from '@/lib/contact'
+import { A, B, LegalPage, P, UL, type LegalSection } from '@/components/LegalPage'
+import { CONTACT, CONTACT_MAILTO, OWNERS_TEXT, WHATSAPP_NUMBERS } from '@/lib/contact'
 
 export const metadata: Metadata = {
   title: 'ব্যবহারের শর্তাবলি',
   description:
-    'UniStream Downloader ব্যবহারের নিয়ম: ব্যক্তিগত ব্যবহার, কনটেন্টের দায়, ডাউনলোডের সীমা আর অ্যাকাউন্টের নিয়ম।',
+    'UniStream Downloader ব্যবহারের নিয়ম: ব্যক্তিগত ব্যবহার, কনটেন্টের দায়, ক্রেডিট ও টপ-আপ আর অ্যাকাউন্টের নিয়ম।',
 }
 
-const LAST_UPDATED = '21 অক্টোবর 2026'
+const LAST_UPDATED = '30 ডিসেম্বর 2026'
 
-const P = 'mt-3 text-[15px] leading-7 text-slate-300'
-const UL = 'mt-3 space-y-2 pl-5 list-disc marker:text-slate-600 text-[15px] leading-7 text-slate-300'
-const A = 'text-indigo-300 hover:text-indigo-200 underline underline-offset-2'
-
-const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
+const SECTIONS: LegalSection[] = [
   {
     id: 'service',
     title: 'UniStream Downloader সম্পর্কে',
     body: (
       <>
         <p className={P}>
-          UniStream Downloader (&ldquo;সার্ভিস&rdquo;, &ldquo;আমরা&rdquo;) একটি স্বাধীনভাবে পরিচালিত সার্ভিস, যা অনুমোদিত
-          সদস্যদের ব্যক্তিগত ব্যবহার আর অফলাইনে দেখার জন্য YouTube, Facebook ও Instagram-এর পাবলিক ভিডিও ডাউনলোড করতে দেয়।
-          অনুমোদিত শিক্ষার্থীদের জন্য এটি ফ্রি, আর অ্যাকাউন্ট অনুযায়ী প্রতিদিন আনলিমিটেড ডাউনলোড।
+          UniStream Downloader (&ldquo;সার্ভিস&rdquo;) চালান এর দুই মালিক, {OWNERS_TEXT} (&ldquo;আমরা&rdquo;)। এটি
+          স্বাধীনভাবে পরিচালিত, কোনো বিশ্ববিদ্যালয় বা প্রতিষ্ঠানের সার্ভিস নয়। অনুমোদিত সদস্যরা এখান থেকে ব্যক্তিগত ব্যবহার আর অফলাইনে
+          দেখার জন্য YouTube, Facebook ও Instagram-এর পাবলিক ভিডিও আর Facebook-এর পাবলিক ছবি ডাউনলোড করতে পারেন।
+          নতুন অ্যাকাউন্টে কিছু ক্রেডিট ফ্রি দেওয়া হয়; এরপর ডাউনলোডের জন্য ক্রেডিট কিনতে হয়।
         </p>
         <p className={P}>
           অ্যাক্সেসের অনুরোধ করলে বা সার্ভিস ব্যবহার করলে আপনি এই শর্তাবলি এবং আমাদের{' '}
@@ -52,7 +45,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <li>আপনার আসল নাম আর নিজের মোবাইল নম্বর দিন (ইমেইল ঐচ্ছিক), এবং তথ্যগুলো হালনাগাদ রাখুন।</li>
         <li>প্রতিজনের একটি অ্যাকাউন্ট। অ্যাকাউন্ট বা পাসওয়ার্ড কারও সাথে শেয়ার করবেন না।</li>
         <li>
-          অনুমোদন হলে ইমেইলে (ইমেইল না দিলে WhatsApp-এ) একটি অস্থায়ী পাসওয়ার্ড পাঠানো হয়। সাইন ইন করার পরপরই অ্যাকাউন্ট
+          অনুমোদন হলে ইমেইলে বা WhatsApp-এ একটি অস্থায়ী পাসওয়ার্ড পাঠানো হয়। সাইন ইন করার পরপরই অ্যাকাউন্ট
           পেজ থেকে নিজের পাসওয়ার্ড সেট করে নিন।
         </li>
         <li>
@@ -69,15 +62,15 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <>
         <p className={P}>
           UniStream Downloader ব্যক্তিগত ও অ-বাণিজ্যিক ব্যবহারের জন্য: লেকচার, টিউটোরিয়াল থেকে শুরু করে পছন্দের যেকোনো
-          পাবলিক ভিডিও। যা করা যাবে না:
+          পাবলিক ভিডিও বা ছবি। যা করা যাবে না:
         </p>
         <ul className={UL}>
           <li>অবৈধ, ক্ষতিকর, ঘৃণাসূচক বা অপমানজনক কোনো কাজে সার্ভিস ব্যবহার করা;</li>
-          <li>একাধিক অ্যাকাউন্ট, স্ক্রিপ্ট, বট বা স্বয়ংক্রিয় অনুরোধ দিয়ে দৈনিক সীমা বা অন্য সুরক্ষা এড়িয়ে যাওয়া;</li>
+          <li>একাধিক অ্যাকাউন্ট, স্ক্রিপ্ট, বট বা স্বয়ংক্রিয় অনুরোধ দিয়ে ফ্রি ক্রেডিট নেওয়া, সীমা বা অন্য সুরক্ষা এড়িয়ে যাওয়া;</li>
           <li>সার্ভিস ভাঙার, অতিরিক্ত চাপ দেওয়ার, খোঁজাখুঁজির বা অন্যের অ্যাকাউন্টে অননুমোদিত প্রবেশের চেষ্টা করা।</li>
         </ul>
         <p className={P}>
-          প্রযোজ্য আইন আর যে প্ল্যাটফর্মের ভিডিও (YouTube, Facebook বা Instagram) তার নিয়ম মেনে চলা আপনার দায়িত্ব।
+          প্রযোজ্য আইন আর যে প্ল্যাটফর্মের ভিডিও বা ছবি (YouTube, Facebook বা Instagram) তার নিয়ম মেনে চলা আপনার দায়িত্ব।
         </p>
       </>
     ),
@@ -88,12 +81,12 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p className={P}>
-          UniStream Downloader একটি নিরপেক্ষ টুল। ভিডিওগুলোর মালিক তাদের নির্মাতারা, আমরা নই। আমরা কোনো ভিডিও হোস্ট, প্রকাশ,
-          যাচাই বা নিয়ন্ত্রণ করি না: আপনি যে পাবলিক লিংক দেন, শুধু সেটাই ফাইল হিসেবে এনে দিই। ফাইল আপনাকে দেওয়ার সঙ্গে সঙ্গে,
+          UniStream Downloader একটি নিরপেক্ষ টুল। ভিডিও ও ছবির মালিক তাদের নির্মাতারা, আমরা নই। আমরা কোনো ভিডিও বা ছবি হোস্ট,
+          প্রকাশ, যাচাই বা নিয়ন্ত্রণ করি না: আপনি যে পাবলিক লিংক দেন, শুধু সেটাই ফাইল হিসেবে এনে দিই। ফাইল আপনাকে দেওয়ার সঙ্গে সঙ্গে,
           আর না নিলে কয়েক মিনিটের মধ্যে আমাদের সার্ভার থেকে মুছে ফেলা হয়।
         </p>
         <p className={P}>
-          কী ডাউনলোড করবেন আর ডাউনলোড করা ভিডিও কীভাবে ব্যবহার বা শেয়ার করবেন, তার সম্পূর্ণ দায় ব্যবহারকারীর। কোনো
+          কী ডাউনলোড করবেন আর ডাউনলোড করা ভিডিও বা ছবি কীভাবে ব্যবহার বা শেয়ার করবেন, তার সম্পূর্ণ দায় ব্যবহারকারীর। কোনো
           স্বত্বাধিকারী অভিযোগ জানাতে চাইলে আমাদের সাথে যোগাযোগ করুন (দেখুন{' '}
           <a href="#contact" className={A}>
             যোগাযোগ
@@ -104,33 +97,42 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     ),
   },
   {
-    id: 'limits',
-    title: 'দৈনিক ডাউনলোড সীমা',
+    id: 'credits',
+    title: 'ক্রেডিট',
     body: (
       <ul className={UL}>
         <li>
-          দৈনিক ডাউনলোডের সীমা অ্যাকাউন্ট অনুযায়ী আলাদা: কোনো অ্যাকাউন্টে <strong className="text-white">আনলিমিটেড</strong>,
-          কোনোটিতে নির্দিষ্ট সংখ্যা। সীমার হিসাব বাংলাদেশ সময় রাত ১২টায় নতুন করে শুরু হয়।
+          প্রতিটি ডাউনলোডের দাম ক্রেডিটে: ভিডিও ও MP3-র দাম দৈর্ঘ্য অনুযায়ী, ছবি, ZIP ও PDF-এর দাম ছবির সংখ্যা অনুযায়ী। এখনকার দাম{' '}
+          <Link href="/#price" className={A}>
+            দামের তালিকায়
+          </Link>{' '}
+          আছে, আর ডাউনলোড চাপার আগেও দেখানো হয়।
         </li>
-        <li>শুধু সম্পূর্ণ ডাউনলোড গোনা হয়। লিংক দেখা, বাতিল করা বা ব্যর্থ ডাউনলোড আপনার সীমা থেকে কাটা হয় না।</li>
         <li>
-          সার্ভিস ঠিকমতো চালু রাখতে অ্যাডমিন আলাদা অ্যাকাউন্টের জন্য আলাদা সীমা দিতে, সবার জন্য সীমা বদলাতে বা ডাউনলোড
-          সাময়িকভাবে বন্ধ রাখতে পারেন।
+          ক্রেডিট কাটে ডাউনলোড <strong className={B}>সম্পূর্ণ হলে</strong>। লিংক দেখা, বাতিল করা বা ব্যর্থ ডাউনলোডে কাটে না। কোনো
+          ছবি আনা না গেলে তার জন্য কাটা ক্রেডিট ফেরত আসে।
         </li>
-        <li>আজ কতগুলো ডাউনলোড বাকি, তা সবসময় অ্যাপে দেখা যায়।</li>
-        <li>সীমা শেষ হলে আরও ডাউনলোডের জন্য সাবস্ক্রিপশন নিতে আমাদের সাথে যোগাযোগ করতে পারেন (নিচে দেখুন)।</li>
+        <li>ক্রেডিটের মেয়াদ নেই। এক অ্যাকাউন্টের ক্রেডিট অন্য অ্যাকাউন্টে দেওয়া যায় না, আর নগদ টাকায় বদলানো যায় না।</li>
+        <li>দাম বদলাতে পারে। আগে কেনা ক্রেডিটের সংখ্যা তাতে কমে না।</li>
       </ul>
     ),
   },
   {
-    id: 'paid-plans',
-    title: 'সাবস্ক্রিপশন',
+    id: 'topups',
+    title: 'বিকাশে টপ-আপ ও ফেরত',
     body: (
-      <p className={P}>
-        দৈনিক সীমার চেয়ে বেশি ডাউনলোডের জন্য সাবস্ক্রিপশন ঐচ্ছিক। কতগুলো ডাউনলোড দরকার জানিয়ে যোগাযোগ করলে আপনার প্রয়োজন
-        অনুযায়ী দাম ও শর্ত কথা বলে ঠিক করা হয়, তারপর অ্যাকাউন্টে বাড়তি ডাউনলোড চালু করা হয়। আপনার স্পষ্ট সম্মতি ছাড়া কখনো
-        কোনো টাকা নেওয়া হয় না, আর ফ্রি অ্যাকাউন্ট নিজে থেকে কোনো কিছুতে সাবস্ক্রাইব হয় না।
-      </p>
+      <ul className={UL}>
+        <li>
+          ক্রেডিট পেজে দেওয়া বিকাশ নম্বরে Send Money করে আপনার নম্বর আর TrxID জমা দিন। আমরা বিকাশের হিসাবের সাথে মিলিয়ে দেখে ক্রেডিট
+          যোগ করি, তাই এতে কিছু সময় লাগতে পারে।
+        </li>
+        <li>টাকা না এলে, পরিমাণ না মিললে বা একই TrxID দুবার দিলে আবেদন ফিরিয়ে দেওয়া হয়, আর কারণ আপনার পেজে দেখা যায়।</li>
+        <li>
+          টাকা পাঠানোর পর ক্রেডিট না পেলে, ভুল হলে বা টাকা ফেরত চাইলে TrxID-সহ যোগাযোগ করুন। আমাদের দিকের ভুল হলে ক্রেডিট বা টাকা
+          ফেরত দেওয়া হয়।
+        </li>
+        <li>আপনি নিজে টাকা না পাঠালে কোনো টাকা কাটা হয় না। মাসিক ফি বা স্বয়ংক্রিয় সাবস্ক্রিপশন নেই।</li>
+      </ul>
     ),
   },
   {
@@ -138,9 +140,9 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     title: 'সার্ভিসের প্রাপ্যতা ও পরিবর্তন',
     body: (
       <p className={P}>
-        UniStream Downloader চালু রাখতে আমরা চেষ্টা করি, তবে এটি ফ্রি আর &ldquo;যেমন আছে তেমন&rdquo; ভিত্তিতে দেওয়া হয়। যেকোনো
-        সময় এটি ধীর বা বন্ধ হতে পারে, বা বদলাতে পারে, আর প্ল্যাটফর্ম যেভাবে ভিডিও দেয় তার কারণে কিছু ভিডিও ডাউনলোড করা
-        যায় না। প্ল্যাটফর্মগুলো প্রায়ই বদলায়, তাই আজ যা কাজ করছে তা কাল বন্ধ হয়ে যেতে পারে। আমরা ফিচার (সাপোর্ট করা
+        UniStream Downloader চালু রাখতে আমরা চেষ্টা করি, তবে এটি &ldquo;যেমন আছে তেমন&rdquo; ভিত্তিতে দেওয়া হয়। যেকোনো
+        সময় এটি ধীর বা বন্ধ হতে পারে, বা বদলাতে পারে, আর প্ল্যাটফর্ম যেভাবে ভিডিও ও ছবি দেয় তার কারণে কিছু ভিডিও বা ছবি
+        ডাউনলোড করা যায় না। প্ল্যাটফর্মগুলো প্রায়ই বদলায়, তাই আজ যা কাজ করছে তা কাল বন্ধ হয়ে যেতে পারে। আমরা ফিচার (সাপোর্ট করা
         প্ল্যাটফর্মসহ) যোগ করতে, বদলাতে বা সরিয়ে দিতে পারি।
       </p>
     ),
@@ -169,7 +171,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     title: 'দায় অস্বীকার ও দায়বদ্ধতা',
     body: (
       <p className={P}>
-        আইন যতটুকু অনুমতি দেয়, সার্ভিস ব্যবহার বা ডাউনলোড করা ভিডিও থেকে সৃষ্ট কোনো পরোক্ষ ক্ষতি, তথ্য হারানো বা দাবির জন্য
+        আইন যতটুকু অনুমতি দেয়, সার্ভিস ব্যবহার বা ডাউনলোড করা ফাইল থেকে সৃষ্ট কোনো পরোক্ষ ক্ষতি, তথ্য হারানো বা দাবির জন্য
         UniStream Downloader ও এর পরিচালকেরা দায়ী নন। আইন অনুযায়ী যেসব অধিকার সীমিত করা যায় না, এই শর্তাবলি সেগুলো সীমিত করে
         না।
       </p>
@@ -195,7 +197,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <a href={CONTACT_MAILTO} className={A}>
           {CONTACT.email}
         </a>{' '}
-        ঠিকানায়, অথবা WhatsApp-এ {CONTACT.whatsapp} নম্বরে মেসেজ দিন।
+        ঠিকানায়, অথবা WhatsApp-এ {WHATSAPP_NUMBERS} নম্বরে মেসেজ দিন।
       </p>
     ),
   },
@@ -203,90 +205,17 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
 
 export default function TermsPage() {
   return (
-    <div className="min-h-svh flex flex-col page-bg">
-      <Navbar />
-      <main id="main" className="relative z-10 flex-1 px-4 sm:px-8 py-8 sm:py-14">
-        <div className="max-w-5xl mx-auto lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14">
-          <aside className="hidden lg:block">
-            <nav aria-label="এই পেজে" className="sticky top-24">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-500 mb-3">এই পেজে</p>
-              <TableOfContents />
-            </nav>
-          </aside>
-
-          <article className="min-w-0 max-w-3xl">
-            <header>
-              <p className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-sky-400">
-                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                আইনি তথ্য
-              </p>
-              <h1 className="mt-2 text-3xl sm:text-4xl font-bold text-white">ব্যবহারের শর্তাবলি</h1>
-              <p className="mt-2 text-sm text-slate-500">সর্বশেষ হালনাগাদ: {LAST_UPDATED}</p>
-            </header>
-
-            <div className="mt-6 rounded-xl border border-indigo-500/20 bg-indigo-500/[0.06] p-4 sm:p-5">
-              <h2 className="text-sm font-semibold text-white">সংক্ষেপে</h2>
-              <ul className="mt-2 space-y-1.5 pl-5 list-disc marker:text-indigo-400 text-[14px] leading-relaxed text-slate-300">
-                <li>লেকচার থেকে পছন্দের যেকোনো পাবলিক ভিডিও, ব্যক্তিগত ব্যবহারের জন্য ডাউনলোড করুন।</li>
-                <li>আমরা কনটেন্ট যাচাই করি না: কী ডাউনলোড করবেন আর কীভাবে ব্যবহার করবেন, তার দায় আপনার।</li>
-                <li>প্রতিজনের একটি অ্যাকাউন্ট। পাসওয়ার্ড নিজের কাছে রাখুন।</li>
-                <li>অ্যাকাউন্ট অনুযায়ী প্রতিদিন আনলিমিটেড ডাউনলোড। নিয়ম ভাঙলে অ্যাকাউন্ট ব্লক করা হতে পারে।</li>
-              </ul>
-            </div>
-
-            <details className="group lg:hidden mt-6 rounded-xl border border-white/[0.08] bg-white/[0.02]">
-              <summary className="flex items-center justify-between gap-3 min-h-12 px-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-sm font-semibold text-slate-200">
-                এই পেজে
-                <ChevronDown className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <nav aria-label="এই পেজে" className="px-4 pb-3">
-                <TableOfContents />
-              </nav>
-            </details>
-
-            {SECTIONS.map((section, index) => (
-              <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className="mt-10 scroll-mt-20">
-                <h2 id={`${section.id}-title`} className="text-xl font-semibold text-white">
-                  <span className="text-slate-500 mr-2 tabular-nums">{index + 1}.</span>
-                  {section.title}
-                </h2>
-                {section.body}
-              </section>
-            ))}
-
-            <p className="mt-12 pt-6 border-t border-white/[0.06] text-[13px] text-slate-500">
-              আরও দেখুন:{' '}
-              <Link href="/privacy" className={A}>
-                প্রাইভেসি পলিসি
-              </Link>{' '}
-              ও{' '}
-              <Link href="/#faq" className={A}>
-                প্রশ্নোত্তর
-              </Link>
-              ।
-            </p>
-          </article>
-        </div>
-      </main>
-      <Footer />
-    </div>
-  )
-}
-
-function TableOfContents() {
-  return (
-    <ol className="space-y-0.5 text-[13px]">
-      {SECTIONS.map((section, index) => (
-        <li key={section.id}>
-          <a
-            href={`#${section.id}`}
-            className="flex gap-2 py-1.5 min-h-10 items-center rounded text-slate-400 hover:text-white transition-colors"
-          >
-            <span className="w-5 text-slate-600 tabular-nums">{index + 1}.</span>
-            {section.title}
-          </a>
-        </li>
-      ))}
-    </ol>
+    <LegalPage
+      title="ব্যবহারের শর্তাবলি"
+      updated={LAST_UPDATED}
+      summary={[
+        'পাবলিক ভিডিও বা ছবি নিজের ব্যবহারের জন্য নামান।',
+        'আমরা কনটেন্ট যাচাই করি না। কী নামাবেন আর কীভাবে ব্যবহার করবেন, তার দায় আপনার।',
+        'ডাউনলোড সম্পূর্ণ হলে তবেই ক্রেডিট কাটে।',
+        'প্রতিজনের একটি অ্যাকাউন্ট। নিয়ম ভাঙলে অ্যাকাউন্ট বন্ধ হতে পারে।',
+      ]}
+      sections={SECTIONS}
+      other={{ href: '/privacy', label: 'প্রাইভেসি পলিসি' }}
+    />
   )
 }

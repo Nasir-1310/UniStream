@@ -3,35 +3,28 @@
 // actually stores (see backend/storage.py) in plain language.
 
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronDown, ShieldCheck } from 'lucide-react'
-import Navbar from '@/components/Navbar'
-import Footer from '@/components/Footer'
-import { CONTACT, CONTACT_MAILTO } from '@/lib/contact'
+import { A, B, LegalPage, P, UL, type LegalSection } from '@/components/LegalPage'
+import { CONTACT, CONTACT_MAILTO, INSTITUTE, OWNERS_TEXT, WHATSAPP_NUMBERS } from '@/lib/contact'
 
 export const metadata: Metadata = {
   title: 'প্রাইভেসি পলিসি',
   description:
-    'UniStream Downloader কী তথ্য রাখে (নাম, মোবাইল নম্বর, ইমেইল থাকলে সেটি ও ডাউনলোড হিস্টোরি), কেন রাখে, কারা দেখতে পারে, আর কীভাবে মুছে ফেলতে বলবেন।',
+    'UniStream Downloader কী তথ্য রাখে (নাম, মোবাইল নম্বর, ইমেইল থাকলে সেটি, ডাউনলোড ও টপ-আপের হিসাব), কেন রাখে, কারা দেখতে পারে, আর কীভাবে মুছে ফেলতে বলবেন।',
 }
 
-const LAST_UPDATED = '21 অক্টোবর 2026'
+const LAST_UPDATED = '30 ডিসেম্বর 2026'
 
-const P = 'mt-3 text-[15px] leading-7 text-slate-300'
-const UL = 'mt-3 space-y-2 pl-5 list-disc marker:text-slate-600 text-[15px] leading-7 text-slate-300'
-const A = 'text-indigo-300 hover:text-indigo-200 underline underline-offset-2'
-const B = 'text-white font-semibold'
-
-const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
+const SECTIONS: LegalSection[] = [
   {
     id: 'who',
     title: 'আমরা কারা',
     body: (
       <p className={P}>
-        UniStream Downloader একটি স্বাধীনভাবে পরিচালিত সার্ভিস, যা অনুমোদিত সদস্যদের ব্যক্তিগত ব্যবহার আর অফলাইনে দেখার জন্য
-        YouTube, Facebook ও Instagram ভিডিও ডাউনলোড করতে দেয়। আপনার সম্পর্কে আমরা কী তথ্য রাখি, কেন রাখি, আর আপনার কী কী সুযোগ আছে —
-        এই পলিসিতে তা বলা হয়েছে। এটি আমাদের{' '}
+        UniStream Downloader চালাই আমরা দুজন: {OWNERS_TEXT}, {INSTITUTE}। এটি আমাদের নিজেদের উদ্যোগ, বিশ্ববিদ্যালয়ের কোনো
+        সার্ভিস নয়। অনুমোদিত সদস্যরা এখান থেকে ব্যক্তিগত ব্যবহার আর অফলাইনে দেখার জন্য YouTube, Facebook ও Instagram-এর ভিডিও আর
+        Facebook-এর ছবি ডাউনলোড করতে পারেন। আপনার সম্পর্কে আমরা কী তথ্য রাখি, কেন রাখি, আর আপনার কী কী সুযোগ আছে, এই পলিসিতে তা
+        বলা হয়েছে। এটি আমাদের{' '}
         <Link href="/terms" className={A}>
           ব্যবহারের শর্তাবলি
         </Link>
@@ -55,11 +48,15 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           </li>
           <li>
             <span className={B}>অ্যাকাউন্টের কার্যকলাপ</span>: অ্যাকাউন্ট কবে তৈরি ও অনুমোদিত হয়েছে, শেষ কবে সাইন ইন ও
-            ডাউনলোড করেছেন, আজ আর মোট কতগুলো ডাউনলোড করেছেন, আর আপনার দৈনিক সীমা।
+            ডাউনলোড করেছেন, মোট কতগুলো ডাউনলোড করেছেন, আর ক্রেডিটের প্রতিটি যোগ-বিয়োগ।
           </li>
           <li>
-            <span className={B}>ডাউনলোড হিস্টোরি</span>: প্রতিটি সম্পূর্ণ ডাউনলোডের ভিডিও লিংক, শিরোনাম, প্ল্যাটফর্ম, বেছে
-            নেওয়া কোয়ালিটি, ফাইলের সাইজ ও সময়।
+            <span className={B}>ডাউনলোড হিস্টোরি</span>: প্রতিটি সম্পূর্ণ ডাউনলোডের ভিডিও বা পোস্টের লিংক, শিরোনাম,
+            প্ল্যাটফর্ম, বেছে নেওয়া কোয়ালিটি বা ছবির সংখ্যা, ফাইলের সাইজ ও সময়।
+          </li>
+          <li>
+            <span className={B}>টপ-আপ</span>: যে বিকাশ নম্বর থেকে টাকা পাঠিয়েছেন, TrxID, টাকার পরিমাণ ও সময়। বিকাশের PIN বা OTP
+            আমরা কখনো চাই না; কেউ চাইলে দেবেন না।
           </li>
           <li>
             <span className={B}>আপনার পাঠানো মতামত ও সমস্যার বিবরণ</span>: আপনার লেখা বার্তা, দেওয়া লিংক, আর ব্যর্থ ডাউনলোড
@@ -68,7 +65,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         </ul>
         <p className={P}>
           আপনার ডাউনলোড করা ভিডিওর কোনো কপি আমরা রাখি না। প্রতিটি ফাইল আপনাকে দেওয়ার সঙ্গে সঙ্গে, আর না নিলে কয়েক মিনিটের
-          মধ্যে, আমাদের সার্ভার থেকে মুছে ফেলা হয়। শুধু দেখা লিংক (ডাউনলোড না করলে) হিস্টোরিতে যোগ হয় না।
+          মধ্যে, আমাদের সার্ভার থেকে মুছে ফেলা হয়। ছবির ফাইল আমাদের সার্ভারে আসেই না। শুধু দেখা লিংক (ডাউনলোড না করলে) হিস্টোরিতে যোগ হয় না।
         </p>
         <p className={P}>
           যেকোনো ওয়েবসাইটের মতো আমাদের সার্ভারও আপনার IP ঠিকানা দেখে। বারবার সাইন ইনের চেষ্টার মতো অপব্যবহার ঠেকাতে আমরা এটি
@@ -85,11 +82,11 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <ul className={UL}>
         <li>আপনার অ্যাক্সেসের অনুরোধ যাচাই আর অ্যাকাউন্ট চালাতে, ইমেইল বা মোবাইল নম্বর দিয়ে সাইন ইনসহ।</li>
         <li>
-          অ্যাকাউন্টের বার্তা পাঠাতে: অস্থায়ী পাসওয়ার্ডসহ অনুমোদনের ইমেইল (ইমেইল না দিলে আপনার মোবাইল নম্বরে WhatsApp
-          মেসেজ), আর আপনার চাওয়া পাসওয়ার্ড রিসেট লিংক।
+          অ্যাকাউন্টের বার্তা পাঠাতে: ইমেইলে বা আপনার মোবাইল নম্বরে WhatsApp-এ অনুমোদনের খবর ও অস্থায়ী পাসওয়ার্ড, আর আপনার
+          চাওয়া পাসওয়ার্ড রিসেট লিংক।
         </li>
-        <li>আপনি সাবস্ক্রিপশন বা সাহায্যের জন্য যোগাযোগ করলে উত্তর দিতে।</li>
-        <li>দৈনিক ডাউনলোড সীমা ন্যায্যভাবে প্রয়োগ করতে।</li>
+        <li>আপনি সাহায্যের জন্য যোগাযোগ করলে উত্তর দিতে।</li>
+        <li>আপনার পাঠানো টাকা মেলাতে আর ক্রেডিটের হিসাব রাখতে।</li>
         <li>সার্ভিস নিরাপদ রাখতে, আর সার্ভিস বা অন্যের কনটেন্টের অপব্যবহার ধরতে ও ঠেকাতে।</li>
         <li>সার্ভিস ভালোভাবে চালু রাখতে সামগ্রিক ব্যবহার বুঝতে, যেমন প্রতিদিন বা প্রতি প্ল্যাটফর্মে কতগুলো ডাউনলোড।</li>
         <li>আপনার জানানো সমস্যা ঠিক করতে আর পরের সংস্করণে সার্ভিস আরও ভালো করতে।</li>
@@ -114,8 +111,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <>
         <ul className={UL}>
           <li>
-            <span className={B}>অ্যাডমিন</span> অ্যাকাউন্ট অনুমোদন, সীমা নির্ধারণ আর অপব্যবহার ঠেকাতে আপনার অ্যাকাউন্টের তথ্য,
-            ডাউনলোড হিস্টোরি আর পাঠানো মতামত দেখতে পারেন।
+            <span className={B}>অ্যাডমিন</span> অ্যাকাউন্ট অনুমোদন, টাকা মেলানো আর অপব্যবহার ঠেকাতে আপনার অ্যাকাউন্টের তথ্য,
+            ডাউনলোড ও টপ-আপের হিসাব আর পাঠানো মতামত দেখতে পারেন।
           </li>
           <li>
             <span className={B}>সার্ভিস প্রোভাইডার</span> যারা আমাদের হয়ে সার্ভিস চালায়: অ্যাপ্লিকেশন হোস্ট, ডাটাবেস হোস্ট আর
@@ -123,7 +120,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           </li>
           <li>
             <span className={B}>ভিডিও প্ল্যাটফর্ম</span>: ডাউনলোডের সময় আমাদের সার্ভার YouTube, Facebook বা Instagram থেকে
-            ভিডিও চায়। প্ল্যাটফর্মটি আমাদের সার্ভারকে দেখে, আপনার নাম, ইমেইল বা মোবাইল নম্বর নয়।
+            ভিডিও চায়। প্ল্যাটফর্মটি আমাদের সার্ভারকে দেখে, আপনার নাম, ইমেইল বা মোবাইল নম্বর নয়। থাম্বনেইল আর Facebook-এর ছবি
+            আপনার ব্রাউজার সরাসরি প্ল্যাটফর্ম থেকে আনে, তাই তখন প্ল্যাটফর্মটি আপনার IP ঠিকানা পায়।
           </li>
           <li>
             <span className={B}>ফন্ট</span>: সাইটের ফন্ট Google Fonts থেকে লোড হয়, তাই আপনার ব্রাউজার ফন্ট আনার সময় Google
@@ -157,8 +155,10 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           অ্যাকাউন্ট মুছে ফেললে প্রোফাইল আর পাসওয়ার্ড সরিয়ে ফেলা হয়। থেকে যাওয়া হিস্টোরি আর কোনো অ্যাকাউন্টের সাথে যুক্ত থাকে
           না, আর নিয়মিত পরিষ্কারের সময় মুছে যায়।
         </li>
+        <li>টপ-আপ ও ক্রেডিটের হিসাব টাকা-পয়সার রেকর্ড হিসেবে রাখা হয়।</li>
         <li>মতামত ও সমস্যার বিবরণ সমাধান হওয়া পর্যন্ত রাখা হয়, তারপর অ্যাডমিন মুছে ফেলতে পারেন।</li>
-        <li>সাইন ইন সেশনের মেয়াদ ৩০ দিন; পাসওয়ার্ড রিসেট লিংকের মেয়াদ ৬০ মিনিট।</li>
+        <li>দুর্ঘটনায় তথ্য হারানো ঠেকাতে প্রতিদিন ব্যাকআপ নেওয়া হয়। মুছে ফেলা তথ্য ব্যাকআপে সর্বোচ্চ 14 দিন থাকে।</li>
+        <li>সাইন ইন সেশনের মেয়াদ 30 দিন; পাসওয়ার্ড রিসেট লিংকের মেয়াদ 60 মিনিট।</li>
       </ul>
     ),
   },
@@ -184,7 +184,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <Link href="/account" className={A}>
             অ্যাকাউন্ট
           </Link>{' '}
-          পেজে নিজের তথ্য আর আজকের ব্যবহার দেখুন, আর যেকোনো সময় সেখান থেকে পাসওয়ার্ড বদলান।
+          পেজে নিজের তথ্য দেখুন আর পাসওয়ার্ড বদলান। ক্রেডিট পেজে সব খরচ আর টপ-আপের হিসাব আছে।
         </li>
         <li>নাম, ইমেইল বা মোবাইল নম্বর ঠিক করতে আমাদের জানান (নিচের যোগাযোগ দেখুন)।</li>
         <li>ডাউনলোড হিস্টোরি বা পুরো অ্যাকাউন্ট মুছে ফেলতে আমাদের জানান।</li>
@@ -197,7 +197,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     title: 'শিশু',
     body: (
       <p className={P}>
-        UniStream Downloader শিক্ষার্থীদের জন্য। আপনার বয়স ১৮-র কম হলে শুধু বাবা-মা বা অভিভাবকের অনুমতি নিয়ে ব্যবহার করুন। ১৩
+        আপনার বয়স 18-র কম হলে শুধু বাবা-মা বা অভিভাবকের অনুমতি নিয়ে ব্যবহার করুন। 13
         বছরের কম বয়সী শিশুদের অ্যাকাউন্ট আমরা জেনেশুনে গ্রহণ করি না।
       </p>
     ),
@@ -221,7 +221,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <a href={CONTACT_MAILTO} className={A}>
           {CONTACT.email}
         </a>{' '}
-        ঠিকানায়, অথবা WhatsApp-এ {CONTACT.whatsapp} নম্বরে মেসেজ দিন।
+        ঠিকানায়, অথবা WhatsApp-এ {WHATSAPP_NUMBERS} নম্বরে মেসেজ দিন।
       </p>
     ),
   },
@@ -229,90 +229,17 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-svh flex flex-col page-bg">
-      <Navbar />
-      <main id="main" className="relative z-10 flex-1 px-4 sm:px-8 py-8 sm:py-14">
-        <div className="max-w-5xl mx-auto lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14">
-          <aside className="hidden lg:block">
-            <nav aria-label="এই পেজে" className="sticky top-24">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-500 mb-3">এই পেজে</p>
-              <TableOfContents />
-            </nav>
-          </aside>
-
-          <article className="min-w-0 max-w-3xl">
-            <header>
-              <p className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-sky-400">
-                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                আইনি তথ্য
-              </p>
-              <h1 className="mt-2 text-3xl sm:text-4xl font-bold text-white">প্রাইভেসি পলিসি</h1>
-              <p className="mt-2 text-sm text-slate-500">সর্বশেষ হালনাগাদ: {LAST_UPDATED}</p>
-            </header>
-
-            <div className="mt-6 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] p-4 sm:p-5">
-              <h2 className="text-sm font-semibold text-white">সংক্ষেপে</h2>
-              <ul className="mt-2 space-y-1.5 pl-5 list-disc marker:text-emerald-400 text-[14px] leading-relaxed text-slate-300">
-                <li>আপনার নাম, ইমেইল, মোবাইল নম্বর আর ডাউনলোড হিস্টোরি রাখি — প্রয়োজনের বেশি কিছু নয়।</li>
-                <li>আপনার পাসওয়ার্ড hash করা থাকে। কেউ পড়তে পারে না, অ্যাডমিনও না।</li>
-                <li>ভিডিও রাখি না, আপনার তথ্য বিক্রি করি না, মার্কেটিং ইমেইলও পাঠাই না।</li>
-                <li>হিস্টোরি বা পুরো অ্যাকাউন্ট মুছে ফেলতে বলতে পারেন।</li>
-              </ul>
-            </div>
-
-            <details className="group lg:hidden mt-6 rounded-xl border border-white/[0.08] bg-white/[0.02]">
-              <summary className="flex items-center justify-between gap-3 min-h-12 px-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-sm font-semibold text-slate-200">
-                এই পেজে
-                <ChevronDown className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <nav aria-label="এই পেজে" className="px-4 pb-3">
-                <TableOfContents />
-              </nav>
-            </details>
-
-            {SECTIONS.map((section, index) => (
-              <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className="mt-10 scroll-mt-20">
-                <h2 id={`${section.id}-title`} className="text-xl font-semibold text-white">
-                  <span className="text-slate-500 mr-2 tabular-nums">{index + 1}.</span>
-                  {section.title}
-                </h2>
-                {section.body}
-              </section>
-            ))}
-
-            <p className="mt-12 pt-6 border-t border-white/[0.06] text-[13px] text-slate-500">
-              আরও দেখুন:{' '}
-              <Link href="/terms" className={A}>
-                ব্যবহারের শর্তাবলি
-              </Link>{' '}
-              ও{' '}
-              <Link href="/#faq" className={A}>
-                প্রশ্নোত্তর
-              </Link>
-              ।
-            </p>
-          </article>
-        </div>
-      </main>
-      <Footer />
-    </div>
-  )
-}
-
-function TableOfContents() {
-  return (
-    <ol className="space-y-0.5 text-[13px]">
-      {SECTIONS.map((section, index) => (
-        <li key={section.id}>
-          <a
-            href={`#${section.id}`}
-            className="flex gap-2 py-1.5 min-h-10 items-center rounded text-slate-400 hover:text-white transition-colors"
-          >
-            <span className="w-5 text-slate-600 tabular-nums">{index + 1}.</span>
-            {section.title}
-          </a>
-        </li>
-      ))}
-    </ol>
+    <LegalPage
+      title="প্রাইভেসি পলিসি"
+      updated={LAST_UPDATED}
+      summary={[
+        'রাখি আপনার নাম, মোবাইল নম্বর, ইমেইল (দিলে), আর ডাউনলোড ও টপ-আপের হিসাব।',
+        'পাসওয়ার্ড কেউ পড়তে পারে না, অ্যাডমিনও না।',
+        'ভিডিও বা ছবি রাখি না, তথ্য বিক্রি করি না, মার্কেটিং ইমেইল পাঠাই না।',
+        'হিস্টোরি বা পুরো অ্যাকাউন্ট মুছে ফেলতে বলতে পারেন।',
+      ]}
+      sections={SECTIONS}
+      other={{ href: '/terms', label: 'ব্যবহারের শর্তাবলি' }}
+    />
   )
 }

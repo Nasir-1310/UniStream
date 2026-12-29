@@ -1,9 +1,9 @@
 // frontend/lib/api.ts
 //
 // Typed client for every UniStream API endpoint. Ordinary requests go through
-// the same-origin /api rewrite (next.config.js); the SSE progress stream and
-// the long YouTube check connect straight to FastAPI because the rewrite proxy
-// can buffer or time out on them.
+// the same-origin /api rewrite (next.config.js); the SSE progress stream, the
+// photo lookup and the long YouTube check connect straight to FastAPI because
+// the rewrite proxy can buffer or time out on them.
 //
 // Two separate Bearer tokens: user endpoints carry the user session
 // (lib/auth.ts), /admin/* carries the admin session (lib/adminAuth.ts). Neither
@@ -60,6 +60,15 @@ export interface PublicUser {
   temp_password: boolean
   created_at: string | null
   usage: Usage
+  /** null when the credit system is off (the daily limit in `usage` counts then). */
+  credits?: CreditBalance | null
+  total_downloads?: number
+}
+
+export interface CreditBalance {
+  balance: number
+  /** Spent so far. */
+  used: number
 }
 
 /** A user row in the admin panel. Timestamps are ISO strings or null. */
@@ -77,6 +86,10 @@ export interface AdminUser {
   effective_limit: number | null
   used_today: number
   total_downloads: number
+  credits: number
+  credits_used: number
+  /** Received by bKash so far. */
+  taka_paid: number
   has_password: boolean
   temp_password: boolean
   approved_at: string | null
@@ -106,6 +119,8 @@ export interface LogEntry {
   /** e.g. "1080p MP4", "MP3". */
   quality: string | null
   file_size: number | null
+  /** What it cost; null from before credits, or while they were off. */
+  credits: number | null
   created_at: string
 }
 
@@ -240,10 +255,103 @@ export interface VideoInfo {
   notice?: string | null
   /** Extraction attempt that listed these formats; pass back as `source` when downloading. */
   source?: string | null
+  /** What a download of it costs (every quality the same); null when credits are off. */
+  credits?: number | null
   view_count?: number
   like_count?: number
   upload_date?: string
   id?: string
+}
+
+// ── Facebook photos ───────────────────────────────────────────────────────────
+
+export interface PostPhoto {
+  id: string
+  type: 'photo'
+  /** The full-size file, on Facebook's own file servers. */
+  src: string
+  width: number | null
+  height: number | null
+  /** A smaller picture for the gallery. */
+  thumb: string | null
+  /** What Facebook says the photo shows; '' when it says nothing. */
+  alt: string
+}
+
+/** A video in a post or album. `page` is its own link, for getVideoInfo(). */
+export interface PostVideo {
+  id: string
+  type: 'video'
+  page: string
+  duration: number | null
+  thumb: string | null
+  alt: string
+}
+
+export type PostItem = PostPhoto | PostVideo
+
+/** Everything a Facebook post, photo or album link shows. */
+export interface PostGallery {
+  kind: 'gallery'
+  /** Where it comes from; texts are '' when unknown. */
+  source: {
+    id: string | null
+    url: string
+    author: string
+    /** Seconds since 1970. */
+    time: number | null
+    text: string
+    /** The album's name. */
+    title: string
+  }
+  items: PostItem[]
+  /** How many there are, as far as Facebook says; null when it doesn't. */
+  expected: number | null
+  complete: boolean
+  /**
+   * When not complete: "limit" (more than one lookup brings), "time",
+   * "missing", "unconfirmed" (Facebook didn't say where the album ends), or
+   * the code of what stopped it, e.g. "blocked".
+   */
+  reason: string
+  missing: number
+  is_album: boolean
+  /** One photo that sits in an album: `wholeAlbum` brings all of it. */
+  has_album: boolean
+}
+
+/** What a link turned out to be. One video alone goes to getVideoInfo(url). */
+export type PhotosResult = PostGallery | { kind: 'video'; url: string }
+
+/** How far a photo lookup is. */
+export interface PhotosProgress {
+  status: 'queued' | 'collecting'
+  /** Photos known so far, and how many of them have their file. */
+  found: number
+  ready: number
+  /** How many there will be; null until that is known. */
+  expected: number | null
+}
+
+/** POST /photos/saved body: what the page saved from an earlier lookup of the same link. */
+export interface SavedPhotos {
+  url: string
+  wholeAlbum: boolean
+  count: number
+  format: PhotoFileFormat
+  /** Bytes. */
+  size: number
+  /** From payForPhotos(). */
+  charge?: string | null
+}
+
+export type PhotoFileFormat = 'photo' | 'files' | 'zip' | 'pdf'
+
+/** POST /photos/charge answer; all null when credits are off. */
+export interface PhotoCharge {
+  charge: string | null
+  charged: number | null
+  balance: number | null
 }
 
 // ── Request bodies ────────────────────────────────────────────────────────────
@@ -276,6 +384,9 @@ export type UserSort =
   | 'last_download_at'
   | 'total_downloads'
   | 'status'
+  | 'credits'
+  | 'credits_used'
+  | 'taka_paid'
 
 export interface AdminUserQuery {
   status?: UserStatus
@@ -371,7 +482,7 @@ export interface AdminChangeCredentialsRequest {
 export type DownloadStatus = 'queued' | 'starting' | 'downloading' | 'merging' | 'complete' | 'error'
 
 /** Why a download was refused before it started (SSE cannot carry HTTP status codes). */
-export type DownloadErrorCode = 'auth' | 'limit' | 'platform' | 'busy' | 'gone'
+export type DownloadErrorCode = 'auth' | 'limit' | 'credits' | 'platform' | 'busy' | 'gone'
 
 /** One SSE progress event, normalised by parseProgressEvent(). */
 export interface DownloadProgressEvent {
@@ -396,6 +507,8 @@ export interface DownloadProgressEvent {
   code?: DownloadErrorCode
   /** On `complete`: the user's usage after this download counted. */
   usage?: Usage
+  /** On `complete`: what it cost and what is left; null when credits are off. */
+  credits?: { charged: number; balance: number | null } | null
 }
 
 /** POST /download/ticket body: everything the progress stream needs, signed into the ticket. */
@@ -420,13 +533,13 @@ export interface DownloadTicket {
 // Client
 // ═════════════════════════════════════════════════════════════════════════════
 
-/** FastAPI origin for direct connections (SSE, long admin checks). */
+/** FastAPI origin for direct connections (SSE, photo lookups, long admin checks). */
 export const BACKEND_ORIGIN = (process.env.NEXT_PUBLIC_BACKEND_ORIGIN || 'http://localhost:8000').replace(/\/+$/, '')
 
 // The API sleeps on Render's free tier and takes ~50-60s to answer the first
 // request after it spins down, so the timeout has to outlast a cold start —
 // at 30s the first login of the day always failed with a network error.
-const API = axios.create({
+export const API = axios.create({
   baseURL: '/api',
   timeout: 120000,
 })
@@ -583,7 +696,7 @@ export function apiErrorMessage(err: unknown, fallback = 'Something went wrong. 
       }
       if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') {
         return admin
-          ? 'The server took too long to respond. It may be starting up — please try again in a moment.'
+          ? 'The server took too long to respond. It may be starting up, please try again in a moment.'
           : 'সার্ভার উত্তর দিতে অনেক সময় নিচ্ছে, হয়তো চালু হচ্ছে। একটু পর আবার চেষ্টা করুন।'
       }
       return admin
@@ -605,15 +718,6 @@ export function apiErrorMessage(err: unknown, fallback = 'Something went wrong. 
 // ═════════════════════════════════════════════════════════════════════════════
 // Public / user endpoints
 // ═════════════════════════════════════════════════════════════════════════════
-
-/**
- * Fire-and-forget ping that starts the backend spinning up while the user is
- * still typing, so the request that matters isn't the one paying the cold start.
- */
-export function warmBackend(): void {
-  // '' resolves to '/api' itself; '/api/' would first bounce off a 308 redirect.
-  API.get('', { timeout: 120000 }).catch(() => { /* best effort */ })
-}
 
 /** POST /auth/register — request access; the account starts as pending. */
 export async function register(body: RegisterRequest): Promise<MessageResponse> {
@@ -667,6 +771,135 @@ export async function changePassword(currentPassword: string, newPassword: strin
 export async function getVideoInfo(url: string, config: Pick<AxiosRequestConfig, 'signal'> = {}): Promise<VideoInfo> {
   const { data } = await API.post<VideoInfo>('/video-info', { url }, config)
   return data
+}
+
+/** A photo lookup that found nothing to show. `code` is the API's ("private", "blocked", "busy"…) or "connection". */
+export class PhotosError extends Error {
+  readonly code: string
+
+  constructor(message: string, code: string) {
+    super(message)
+    this.code = code
+  }
+}
+
+/** A line of POST /photos. */
+type PhotosNews =
+  | PhotosProgress
+  | { status: 'complete'; result: PhotosResult }
+  | { status: 'error'; error: string; code: string }
+
+// The API says something at least every 10 seconds; its first word can take
+// as long as the server needs to wake up.
+const PHOTOS_FIRST_NEWS_MS = 120_000
+const PHOTOS_NEWS_MS = 45_000
+
+/**
+ * POST /photos — everything a Facebook post, photo or album link shows (does
+ * not count toward the limit). The answer is a stream of JSON lines, so it
+ * comes straight from FastAPI: an album can take two minutes, and
+ * `onProgress` follows it.
+ *
+ * Rejects with a PhotosError when the lookup found nothing to show, and like
+ * every other call when the API refuses it (400, 401, 403, 429).
+ */
+export async function findPhotos(
+  url: string,
+  options: { wholeAlbum?: boolean; signal?: AbortSignal; onProgress?: (progress: PhotosProgress) => void } = {},
+): Promise<PhotosResult> {
+  const { wholeAlbum = false, signal, onProgress } = options
+  const connection = new AbortController()
+  const stop = () => connection.abort()
+  if (signal?.aborted) stop()
+  signal?.addEventListener('abort', stop)
+  let isSilent = false
+  let timer = 0
+  const expectNewsWithin = (ms: number) => {
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      isSilent = true
+      stop()
+    }, ms)
+  }
+
+  try {
+    expectNewsWithin(PHOTOS_FIRST_NEWS_MS)
+    const { data } = await API.post<ReadableStream<Uint8Array>>(
+      '/photos',
+      { url, whole_album: wholeAlbum },
+      { baseURL: BACKEND_ORIGIN, adapter: 'fetch', responseType: 'stream', timeout: 0, signal: connection.signal },
+    )
+    const reader = data.getReader()
+    const decoder = new TextDecoder()
+    let rest = ''
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) throw new Error('The answer ended early') // e.g. the server restarted
+      expectNewsWithin(PHOTOS_NEWS_MS)
+      const lines = (rest + decoder.decode(value, { stream: true })).split('\n')
+      rest = lines.pop() ?? ''
+      for (const line of lines.filter(text => text.trim())) {
+        const news = JSON.parse(line) as PhotosNews
+        if (news.status === 'complete') return news.result
+        if (news.status === 'error') throw new PhotosError(translateServerText(news.error), news.code)
+        onProgress?.({ status: news.status, found: news.found ?? 0, ready: news.ready ?? 0, expected: news.expected ?? null })
+      }
+    }
+  } catch (err) {
+    if (err instanceof PhotosError || signal?.aborted) throw err
+    if (isSilent) {
+      throw new PhotosError('সার্ভার উত্তর দিতে অনেক সময় নিচ্ছে। একটু পর আবার চেষ্টা করুন।', 'connection')
+    }
+    if (!isAxiosError(err)) {
+      throw new PhotosError('সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে। আবার চেষ্টা করুন।', 'connection')
+    }
+    // Error bodies arrive as streams too; decode them so apiErrorMessage sees `detail`.
+    if (err.response?.data instanceof ReadableStream) {
+      err.response.data = await new Response(err.response.data).json().catch(() => null)
+    }
+    throw err
+  } finally {
+    window.clearTimeout(timer)
+    signal?.removeEventListener('abort', stop)
+  }
+}
+
+/**
+ * POST /photos/saved — writes saved photos to the download log. The browser
+ * gets the files from Facebook, so the API only knows when it is told. Fire
+ * and forget: the photos are saved either way.
+ */
+export async function reportSavedPhotos({ url, wholeAlbum, count, format, size, charge }: SavedPhotos): Promise<number | null> {
+  try {
+    const { data } = await API.post<{ balance: number | null }>(
+      '/photos/saved',
+      { url, whole_album: wholeAlbum, count, format, size, charge: charge ?? null },
+      { skipAuthRedirect: true },
+    )
+    return data?.balance ?? null
+  } catch {
+    return null // best effort
+  }
+}
+
+/**
+ * POST /photos/charge — pay for photos about to be saved. Rejects with 402
+ * when the credits don't suffice (see isCreditError).
+ */
+export async function payForPhotos(
+  { url, wholeAlbum, count, format, after }: Pick<SavedPhotos, 'url' | 'wholeAlbum' | 'count' | 'format'> & {
+    /** An earlier charge some of whose photos are missing: only what goes beyond it is charged. */
+    after?: string | null
+  },
+  config: Pick<AxiosRequestConfig, 'signal'> = {},
+): Promise<PhotoCharge> {
+  const { data } = await API.post<PhotoCharge>('/photos/charge', { url, whole_album: wholeAlbum, count, format, after: after ?? null }, config)
+  return data
+}
+
+/** True when a request was refused for want of credits: offer a top-up, not a retry. */
+export function isCreditError(err: unknown): boolean {
+  return apiErrorStatus(err) === 402
 }
 
 /**
@@ -1021,8 +1254,11 @@ function filenameFrom(disposition: string): string | null {
   return plain ? plain[1].trim() : null
 }
 
-/** Save a Blob as a file via a temporary object URL. */
-export function saveBlob(blob: Blob, filename: string): void {
+/**
+ * Save a Blob as a file via a temporary object URL. The browser may ask the
+ * visitor first, so the URL stays valid for `keepMs`.
+ */
+export function saveBlob(blob: Blob, filename: string, keepMs = 10000): void {
   const href = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = href
@@ -1032,7 +1268,7 @@ export function saveBlob(blob: Blob, filename: string): void {
   anchor.click()
   anchor.remove()
   // Revoking immediately can cancel the download in Safari.
-  window.setTimeout(() => URL.revokeObjectURL(href), 10000)
+  window.setTimeout(() => URL.revokeObjectURL(href), keepMs)
 }
 
 /** GET /admin/settings. */

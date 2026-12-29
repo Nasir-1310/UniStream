@@ -5,11 +5,11 @@
 // fill the free database tier. "Everything" needs the word DELETE typed.
 
 import { useState, type FormEvent } from 'react'
-import { Eraser } from 'lucide-react'
 import { Alert, Modal, Spinner, useToast } from '@/components/ui'
 import { adminPurgeLogs, apiErrorMessage, type PurgeRequest } from '@/lib/api'
 import { formatDate, pluralize, toDateInputValue } from '@/lib/format'
 import { useAdmin } from './AdminContext'
+import { OPTION } from './parts'
 
 type Choice = 'd7' | 'd30' | 'd90' | 'before' | 'all'
 
@@ -105,11 +105,6 @@ export function PurgeLogsDialog({ open, onClose, totalLogs }: { open: boolean; o
       size="md"
       title="Delete old download history"
       description="Free up database space by removing old entries."
-      icon={
-        <div className="w-10 h-10 rounded-xl border border-red-500/25 bg-red-500/10 text-red-400 flex items-center justify-center">
-          <Eraser className="w-5 h-5" aria-hidden="true" />
-        </div>
-      }
       footer={
         <>
           <button type="button" onClick={close} disabled={busy} className="btn-secondary">
@@ -131,14 +126,7 @@ export function PurgeLogsDialog({ open, onClose, totalLogs }: { open: boolean; o
               return (
                 <label
                   key={option.id}
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors has-[:focus-visible]:outline
-                    has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo-500/70 ${
-                      checked
-                        ? option.id === 'all'
-                          ? 'border-red-500/50 bg-red-500/10'
-                          : 'border-indigo-500/50 bg-indigo-500/10'
-                        : 'border-white/10 hover:bg-white/[0.03]'
-                    }`}
+                  className={OPTION}
                 >
                   <input
                     type="radio"
@@ -150,7 +138,7 @@ export function PurgeLogsDialog({ open, onClose, totalLogs }: { open: boolean; o
                     className="mt-1 accent-indigo-500"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className={`block text-[13px] font-semibold ${option.id === 'all' ? 'text-red-200' : 'text-white'}`}>
+                    <span className={`block text-[13px] font-semibold ${option.id === 'all' ? 'text-red-300' : 'text-white'}`}>
                       {option.label}
                     </span>
                     <span className="block text-xs text-slate-400">{option.hint}</span>
@@ -171,7 +159,7 @@ export function PurgeLogsDialog({ open, onClose, totalLogs }: { open: boolean; o
                 value={before}
                 max={toDateInputValue()}
                 onChange={e => change({ before: e.target.value })}
-                className="input-field [color-scheme:dark]"
+                className="input-field"
               />
             </div>
           )}
@@ -197,7 +185,7 @@ export function PurgeLogsDialog({ open, onClose, totalLogs }: { open: boolean; o
         <p className="mt-4 text-[13px] text-slate-300" aria-live="polite">
           {summary} This can’t be undone.
         </p>
-        <p className="mt-1.5 text-xs text-slate-500">
+        <p className="mt-1.5 text-xs text-slate-400">
           Users’ daily limits and download counts are not affected. The Overview charts and the CSV export only cover
           entries that remain, so export a CSV first if you need a copy.
         </p>

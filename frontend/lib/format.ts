@@ -130,13 +130,11 @@ export function formatDateBn(value: DateInput, options: DateFormatOptions = {}):
   if (!date) return EMPTY
   const { time = true, timeZone } = options
   try {
-    return new Intl.DateTimeFormat('bn-BD-u-nu-latn', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      ...(time ? { hour: 'numeric', minute: '2-digit', hour12: true } : {}),
-      ...(timeZone ? { timeZone } : {}),
-    }).format(date)
+    const zone = timeZone ? { timeZone } : {}
+    const day = new Intl.DateTimeFormat('bn-BD-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', ...zone }).format(date)
+    if (!time) return day
+    // Put together here: some browsers join the two with "এ" ("at").
+    return `${day}, ${new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, ...zone }).format(date)}`
   } catch {
     return formatDate(date, options)
   }
@@ -244,10 +242,16 @@ export function toDateInputValue(value: Date = new Date()): string {
   return `${y}-${m}-${d}`
 }
 
-/** Up to two initials for an avatar: "Nasir Uddin" → "NU", "rafi@x.com" → "R". */
+const FIRST_LETTER = new RegExp('\\p{L}', 'u')
+
+/** Up to two initials for an avatar: "Nasir Uddin" → "NU", "Rafi (CSE)" → "RC", "rafi@x.com" → "R". */
 export function initials(name: string | null | undefined, fallback = '?'): string {
-  const words = (name ?? '').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean)
-  if (!words.length) return fallback
-  const letters = words.length === 1 ? [words[0]] : [words[0], words[words.length - 1]]
-  return letters.map(word => Array.from(word)[0]?.toUpperCase() ?? '').join('') || fallback
+  // Each word's first letter, skipping brackets, digits and signs in front of it.
+  const letters = (name ?? '')
+    .replace(/@.*/, '')
+    .split(/[\s._-]+/)
+    .map(word => FIRST_LETTER.exec(word)?.[0].toUpperCase())
+    .filter(Boolean)
+  if (!letters.length) return fallback
+  return letters.length === 1 ? letters[0]! : `${letters[0]}${letters[letters.length - 1]}`
 }

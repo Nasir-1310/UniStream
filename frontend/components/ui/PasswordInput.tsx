@@ -28,8 +28,8 @@ export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputEl
   className?: string
 }
 
-const BAR_COLORS = ['bg-red-500', 'bg-red-500', 'bg-amber-400', 'bg-sky-400', 'bg-emerald-400']
-const TEXT_COLORS = ['text-red-400', 'text-red-400', 'text-amber-300', 'text-sky-300', 'text-emerald-300']
+const BAR_COLORS = ['bg-red-500', 'bg-red-500', 'bg-amber-500', 'bg-indigo-400', 'bg-indigo-400']
+const TEXT_COLORS = ['text-red-300', 'text-red-300', 'text-amber-300', 'text-indigo-400', 'text-indigo-400']
 
 /**
  * Password field with a show/hide toggle and an optional strength meter.
@@ -60,7 +60,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
       {(label || labelAside) && (
         <div className="flex items-center justify-between gap-3 mb-1.5">
           {label ? (
-            <label htmlFor={id} className="text-[13px] font-medium text-slate-300">
+            <label htmlFor={id} className="text-sm font-medium text-slate-100">
               {label}
             </label>
           ) : (
@@ -109,12 +109,12 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
               <span
                 key={step}
                 className={`h-1 flex-1 rounded-full transition-colors ${
-                  strength.score >= step ? BAR_COLORS[strength.score] : 'bg-white/10'
+                  strength.score >= step ? BAR_COLORS[strength.score] : 'bg-slate-800'
                 }`}
               />
             ))}
           </div>
-          <p id={strengthId} aria-live="polite" className="mt-1.5 text-xs text-slate-500">
+          <p id={strengthId} aria-live="polite" className="mt-1.5 text-[13px] text-slate-400">
             <span className={`font-semibold ${TEXT_COLORS[strength.score]}`}>{strength.label}</span>
             {strength.hint && !error ? <> · {strength.hint}</> : null}
           </p>
@@ -123,14 +123,14 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
 
       <div id={`${id}-error`} aria-live="polite" className="empty:hidden">
         {error && (
-          <p className="mt-1.5 flex items-start gap-1.5 text-xs text-red-400">
-            <AlertCircle className="w-3.5 h-3.5 mt-px flex-shrink-0" aria-hidden="true" />
+          <p className="mt-1.5 flex items-start gap-1.5 text-[13px] leading-relaxed text-red-300">
+            <AlertCircle className="w-3.5 h-3.5 mt-[3px] flex-shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </p>
         )}
       </div>
       {!error && hint && !strength && (
-        <p id={`${id}-hint`} className="mt-1.5 text-xs text-slate-500">
+        <p id={`${id}-hint`} className="mt-1.5 text-[13px] leading-relaxed text-slate-400">
           {hint}
         </p>
       )}

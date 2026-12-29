@@ -1,18 +1,18 @@
 'use client'
 // components/download/MoreDownloadsDialog.tsx
 //
-// Shown when someone with a daily limit tries to download past it: today's
+// With credits off: someone with a daily limit tries to download past it. Today's
 // count is used up, and more downloads come with a subscription arranged
 // directly with us, so WhatsApp and Gmail are one tap away (with a message
 // already written that says who is asking).
 
-import { Crown, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
 import { Modal } from '@/components/ui'
 import { WhatsAppIcon } from '@/components/ContactCard'
 import type { PublicUser, Usage } from '@/lib/api'
 import { CONTACT } from '@/lib/contact'
 import { formatPhone } from '@/lib/format'
-import { resetTimeText } from './QuotaCard'
+import { resetTimeText } from './QuotaLine'
 
 export function MoreDownloadsDialog({
   open,
@@ -40,11 +40,6 @@ export function MoreDownloadsDialog({
       open={open}
       onClose={onClose}
       size="md"
-      icon={
-        <span className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
-          <Crown className="w-5 h-5 text-amber-300" aria-hidden="true" />
-        </span>
-      }
       title="আরও ভিডিও ডাউনলোড করতে চান?"
       description={
         turnedOff
@@ -57,33 +52,19 @@ export function MoreDownloadsDialog({
         </button>
       }
     >
-      <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.06] p-4">
-        <p className="text-[15px] font-semibold text-white">সাবস্ক্রিপশন নিয়ে আরও বেশি ডাউনলোড করুন</p>
-        <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-300">
-          আপনার কতগুলো ডাউনলোড দরকার জানিয়ে আমাদের সাথে যোগাযোগ করুন। কথা বলে আপনার প্রয়োজন অনুযায়ী প্ল্যান ঠিক করে
-          দেব, তারপর আপনার অ্যাকাউন্টে বাড়তি ডাউনলোড চালু হয়ে যাবে।
-        </p>
-      </div>
-
+      <p className="text-[15px] leading-relaxed">
+        আপনার কতগুলো ডাউনলোড দরকার জানান। কথা বলে প্ল্যান ঠিক করে আপনার অ্যাকাউন্টে বাড়তি ডাউনলোড চালু করে দেব।
+      </p>
       <div className="mt-4 grid gap-2.5">
-        <a
-          href={whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-primary !bg-[#1fa855] hover:!bg-[#178f47] w-full"
-          data-autofocus
-        >
-          <WhatsAppIcon className="w-5 h-5" />
+        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full" data-autofocus>
+          <WhatsAppIcon className="h-5 w-5 text-[#1fa855]" />
           WhatsApp: {CONTACT.whatsapp}
         </a>
         <a href={mailHref} className="btn-secondary w-full">
-          <Mail className="w-4 h-4" aria-hidden="true" />
+          <Mail className="h-4 w-4 text-slate-400" aria-hidden="true" />
           <span className="break-all">{CONTACT.email}</span>
         </a>
       </div>
-      <p className="mt-3 text-center text-[12px] leading-relaxed text-slate-500">
-        বাটন চাপলে মেসেজ লেখা অবস্থায় খুলবে, শুধু পাঠিয়ে দিন।
-      </p>
     </Modal>
   )
 }

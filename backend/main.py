@@ -6,37 +6,42 @@
 #   Admin:      backend/routers/admin_auth.py  (/admin/auth/*: sign-in)
 #               backend/routers/admin.py       (/admin/*)
 #   Downloads:  backend/routers/download.py    (/download/*)
+#   Photos:     backend/routers/photos.py      (/photos, /photos/saved)
 #   Guards:     backend/dependencies.py        (sessions, quotas)
 #               backend/admin_account.py       (admin account, require_admin)
 
 import asyncio
-import contextlib
 import logging
 import os
 import re
 import time
 from pathlib import Path
-from typing import Annotated
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict
 from starlette.datastructures import MutableHeaders
 
+import credits
+import email_service
 import extraction_cache
 import link_resolver
 import security
 import warp_proxy
+from analysis_gate import AnalysisGate
 from version import deployed_commit
-from dependencies import require_user, too_many_requests
+from dependencies import INTERNAL_ERROR_MESSAGE, RequestedUrl, require_user, too_many_requests
 from routers.admin import router as admin_router
 from routers.admin_auth import router as admin_auth_router
+from routers.admin_credits import router as admin_credits_router
 from routers.auth import router as auth_router
+from routers.credits import router as credits_router
 from routers.download import router as download_router
 from routers.feedback import router as feedback_router
+from routers.photos import router as photos_router
 from storage import SchemaOutdatedError, StorageUnavailableError
 from yt_dlp_config import (
     format_ladder_score,
@@ -96,48 +101,12 @@ logging.getLogger("uvicorn.access").addFilter(RedactTokens())
 # run; it does not count toward the daily limit, so it is capped separately.
 VIDEO_INFO_PER_USER = (40, 3600)
 
-ANALYSIS_BUSY_MESSAGE = (
-    "Lots of people are getting videos right now. Please try again in {wait}."
-)
-
-
-class AnalysisGate:
-    """How many lookups of one kind run at once; the rest wait their turn.
-
-    Waiting happens on the event loop, never in a worker thread: a thread
-    blocked on a lock holds one of the few shared worker threads, and a dozen
-    people analysing at once would then stall every other request (sign-in,
-    database calls) too. Past `max_waiting` people in line, a new lookup is
-    turned away at once with a 429 instead of waiting for minutes.
-    """
-
-    def __init__(self, slots: int, max_waiting: int):
-        self._slots = asyncio.Semaphore(slots)
-        self.max_waiting = max_waiting
-        self.waiting = 0
-
-    @contextlib.asynccontextmanager
-    async def turn(self):
-        if self._slots.locked() and self.waiting >= self.max_waiting:
-            raise too_many_requests(ANALYSIS_BUSY_MESSAGE, 30)
-        self.waiting += 1
-        try:
-            await self._slots.acquire()
-        finally:
-            self.waiting -= 1
-        try:
-            yield
-        finally:
-            self._slots.release()
-
-
 # A YouTube lookup runs deno, and the free instance has 512 MB and a tenth of
 # a CPU: one at a time, at most 6 in line (about 1-2 minutes, inside the
 # page's 2-minute timeout). Facebook/Instagram lookups are light: 3 at once.
 _YOUTUBE_ANALYSIS = AnalysisGate(slots=int(os.getenv("YOUTUBE_ANALYSIS_SLOTS", "1")), max_waiting=6)
 _OTHER_ANALYSIS = AnalysisGate(slots=3, max_waiting=30)
 
-INTERNAL_ERROR_MESSAGE = "Something went wrong on our side. Please try again in a moment."
 # No request this API accepts is anywhere near this size.
 MAX_REQUEST_BODY_BYTES = 1024 * 1024
 BODY_TOO_LARGE_MESSAGE = "This request is too large."
@@ -348,18 +317,15 @@ app.add_middleware(
 # ── Mount routers ─────────────────────────────────────────────────────────────
 app.include_router(auth_router)
 app.include_router(download_router)
+app.include_router(photos_router)
+app.include_router(credits_router)
 app.include_router(feedback_router)
 app.include_router(admin_auth_router)
 app.include_router(admin_router)
+app.include_router(admin_credits_router)
 
 
 # ── Schemas ───────────────────────────────────────────────────────────────────
-
-RequestedUrl = Annotated[
-    str,
-    StringConstraints(strip_whitespace=True, min_length=8, max_length=security.URL_MAX),
-]
-
 
 class VideoInfoRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -509,12 +475,21 @@ def health():
         "status": "ok",
         "service": "UniStream Downloader API v2",
         "commit": deployed_commit(),
+        # Without email the site tells people their password comes on WhatsApp.
+        "email": email_service.enabled(),
     }
 
 
 @app.post("/video-info")
 async def video_info(body: VideoInfoRequest, response: Response, user: dict = Depends(require_user)):
-    """List a video's formats. Analysis does not count toward the daily limit."""
+    """List a video's formats and its price in credits (None: credits are off). Looking costs nothing."""
+    payload = await _analyse_video(body, response, user)
+    rules = await asyncio.to_thread(credits.rules)
+    # Added here, not in the cache: the admin may change prices at any time.
+    return {**payload, "credits": rules.video_cost(payload.get("duration")) if rules.enabled else None}
+
+
+async def _analyse_video(body: VideoInfoRequest, response: Response, user: dict) -> dict:
     import yt_dlp
 
     try:

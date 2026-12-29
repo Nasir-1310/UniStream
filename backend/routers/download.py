@@ -7,6 +7,10 @@
 #   GET  /download/progress  — SSE stream with real-time yt-dlp progress
 #   GET  /download/file      — serve the finished file via a short-lived token
 #
+# With credits on (credits.py) a download has a price that depends on the
+# length of the video. It is held back when the download starts and taken
+# only when it is complete; the daily limit does not apply then.
+#
 # EventSource cannot send an Authorization header, and a session token in a
 # URL ends up in proxy and access logs, so the stream is opened with a ticket
 # instead: signed, bound to the account and to this one download, usable
@@ -38,6 +42,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+import credits
 import dependencies
 import security
 import storage
@@ -450,7 +455,7 @@ def _sse_refusal(message: str, code: str | None) -> StreamingResponse:
     """A download refused before it started, as a single SSE error event.
 
     EventSource cannot read an HTTP error status or body, so the reason
-    travels as an event; `code` ("auth" | "limit" | "platform" | "busy" |
+    travels as an event; `code` ("auth" | "limit" | "credits" | "platform" | "busy" |
     "gone", a download that can no longer be resumed)
     tells the page how to react.
     """
@@ -499,6 +504,20 @@ def _quality_label(ext: str, height: int | None) -> str:
     return f"{height}p MP4" if height else "MP4"
 
 
+def _known_length(url: str) -> float | None:
+    """Seconds of a video that was just looked up, else None.
+
+    Only what this server found out itself counts, never a length the page
+    sends. When it is not known yet, one block is held, and _hook asks for
+    the rest as soon as yt-dlp has the real length.
+    """
+    try:
+        found = extraction_cache.payload(video_cache_key(link_resolver.resolve_share_url(url)))
+    except Exception:  # noqa: BLE001 - an estimate must never stop a download
+        return None
+    return (found or {}).get("duration") or None
+
+
 @router.post("/download/ticket")
 def create_download_ticket(body: TicketRequest, user: dict = Depends(dependencies.require_user)):
     """Step 1 of a download: {"ticket", "expires_in": 60}.
@@ -516,6 +535,9 @@ def create_download_ticket(body: TicketRequest, user: dict = Depends(dependencie
         "Too many download attempts. Try again in {wait}.",
     )
     dependencies.check_download_room(user)
+    rules = credits.rules()
+    if rules.enabled:
+        dependencies.check_credits(user, rules.video_cost(_known_length(body.url)))
     ticket = security.create_download_ticket(
         user["id"],
         security.password_version(user.get("password_hash")),
@@ -597,6 +619,7 @@ def _follow_job(job_id: str, first_event: dict | None = None):
                 if status == "complete":
                     payload["token"] = job["token"]
                     payload["usage"] = job.get("usage")
+                    payload["credits"] = job.get("credits")
                     yield _sse(payload)
                     finished = True
                     break
@@ -672,8 +695,13 @@ async def download_with_progress(
         # Checked before the account's slot is reserved: nothing to undo.
         return _sse_refusal(SERVER_BUSY_MESSAGE, "busy")
 
+    job_id = str(uuid.uuid4())
     try:
-        user, platform, limit = await asyncio.to_thread(dependencies.reserve_download, claims)
+        rules = await asyncio.to_thread(credits.rules)
+        held = rules.video_cost(await asyncio.to_thread(_known_length, url)) if rules.enabled else 0
+        user, platform, limit = await asyncio.to_thread(
+            dependencies.reserve_download, claims, job_id, held
+        )
     except dependencies.DownloadRefused as refusal:
         return _sse_refusal(refusal.message, refusal.code)
     except storage.StorageUnavailableError as exc:
@@ -681,12 +709,11 @@ async def download_with_progress(
         return _sse_refusal(_UNAVAILABLE_MESSAGE, None)
 
     user_id = user["id"]
-    job_id  = str(uuid.uuid4())
     try:
         tmp_dir = tempfile.mkdtemp(prefix=TEMP_PREFIX)
     except OSError:
         # e.g. a full disk: give the slot back, or the account stays "busy".
-        dependencies.release_download(user_id)
+        dependencies.release_download(user_id, job_id)
         logger.exception("Could not create a download folder")
         return _sse_refusal(_UNAVAILABLE_MESSAGE, None)
 
@@ -708,6 +735,21 @@ async def download_with_progress(
     }
 
     # ── yt-dlp progress hook (runs in worker thread) ──────────────────────────
+    refused: list[dependencies.DownloadRefused] = []
+
+    def _afford(info: dict):
+        """Once the real length is known: is there enough for all of it?"""
+        nonlocal held
+        cost = rules.video_cost(info.get("duration"))
+        if cost <= held:
+            return
+        try:
+            dependencies.raise_hold(user_id, job_id, cost)
+        except dependencies.DownloadRefused as refusal:
+            refused.append(refusal)
+            raise yt_dlp.utils.DownloadCancelled(refusal.message) from None
+        held = cost
+
     def _hook(d: dict):
         job = _jobs.get(job_id)
         if not job:
@@ -715,6 +757,8 @@ async def download_with_progress(
             # stop now instead of holding a server-wide download slot (and
             # the account's) until a possibly hour-long download ends.
             raise yt_dlp.utils.DownloadCancelled("The browser left before the download finished.")
+        if rules.enabled:
+            _afford(d.get("info_dict") or {})
 
         if d["status"] == "downloading":
             downloaded = d.get("downloaded_bytes") or 0
@@ -787,6 +831,18 @@ async def download_with_progress(
                 shutil.rmtree(tmp_dir, ignore_errors=True)
                 return
 
+            charged = balance = None
+            if rules.enabled:
+                charged = rules.video_cost(info.get("duration"))
+                try:
+                    balance = await asyncio.to_thread(
+                        dependencies.pay_download, user_id, job_id, charged, info.get("title") or ""
+                    )
+                except storage.StorageUnavailableError:
+                    # The file is there; a database hiccup is not the user's fault.
+                    logger.exception("Completed download could not be paid with credits")
+                    charged = None
+
             # Counting and releasing the slot happen together (see
             # dependencies.DownloadSlots), so a parallel start never slips
             # past the limit in between.
@@ -808,6 +864,7 @@ async def download_with_progress(
                     platform=security.platform_label(platform),
                     quality=_quality_label(ext, height),
                     file_size=out_file.stat().st_size,
+                    credits=charged,
                 )
             except Exception:
                 # The media is already complete; do not take it away from the
@@ -828,6 +885,7 @@ async def download_with_progress(
                 "filename": str(out_file),
                 "token":    token,
                 "usage":    usage,
+                "credits":  {"charged": charged, "balance": balance} if charged is not None else None,
                 "done":     True,
             })
 
@@ -845,17 +903,19 @@ async def download_with_progress(
             # A failed download is never served, so its partial files go now.
             shutil.rmtree(tmp_dir, ignore_errors=True)
             job = _jobs.get(job_id)
+            refusal = exc if isinstance(exc, dependencies.DownloadRefused) else next(iter(refused), None)
             if job:
                 job.update({
                     "status": "error",
-                    "error":  youtube_error_message(url, exc),
+                    "error":  refusal.message if refusal else youtube_error_message(url, exc),
+                    "code":   refusal.code if refusal else None,
                     "done":   True,
                 })
         finally:
             if acquired:
                 _queue.release()
             if reserved:
-                dependencies.release_download(user_id)
+                dependencies.release_download(user_id, job_id)
 
     asyncio.create_task(_run_download())
 

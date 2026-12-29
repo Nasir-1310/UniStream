@@ -8,10 +8,10 @@
 // admin's own.
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { LogIn, ShieldCheck } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import { Alert, Field, PasswordInput, Spinner, describedBy } from '@/components/ui'
-import { adminLogin, apiErrorMessage, apiErrorStatus, warmBackend, type AdminAuthResponse } from '@/lib/api'
+import { adminLogin, apiErrorMessage, apiErrorStatus, type AdminAuthResponse } from '@/lib/api'
+import { warmBackend } from '@/lib/server'
 import { ADMIN_LOGIN_PASSWORD_MAX, ADMIN_LOGIN_USERNAME_MAX } from './adminValidation'
 
 interface FormError {
@@ -101,23 +101,14 @@ export function AdminLogin({
   }
 
   return (
-    <div className="min-h-svh flex flex-col bg-[#0d0f1a]">
+    <div className="min-h-svh flex flex-col">
       <Navbar showAuth={false} homeHref="/" />
-      <main id="main" className="relative flex-1 flex items-start sm:items-center justify-center px-4 py-10 sm:py-16 overflow-hidden">
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] max-w-full h-[360px] rounded-full bg-indigo-600/10 blur-[110px]" />
-        </div>
+      <main id="main" className="flex flex-1 items-start justify-center px-4 py-10 sm:py-20">
+        <div className="w-full max-w-[22rem]">
+          <h1 className="text-2xl font-semibold text-white">Admin sign-in</h1>
+          <p className="mb-6 mt-1 text-sm text-slate-400">Users, payments and downloads of this site.</p>
 
-        <div className="relative w-full max-w-sm">
-          <div className="flex flex-col items-center text-center mb-6">
-            <span className="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-900/50">
-              <ShieldCheck className="w-7 h-7 text-white" aria-hidden="true" />
-            </span>
-            <h1 className="mt-4 text-2xl font-bold text-white">Admin sign-in</h1>
-            <p className="mt-1.5 text-sm text-slate-400">Manage access requests, users and daily limits.</p>
-          </div>
-
-          <div className="surface-card p-5 sm:p-6 shadow-2xl shadow-black/40">
+          <div>
             {notice && (
               <Alert tone="warning" title="Session expired" className="mb-4">
                 {notice}
@@ -176,7 +167,7 @@ export function AdminLogin({
                 />
                 <span className="min-w-0">
                   <span className="block text-[13px] font-medium text-slate-200">Keep me signed in on this device</span>
-                  <span id="admin-remember-hint" className="block text-xs text-slate-500">
+                  <span id="admin-remember-hint" className="block text-xs text-slate-400">
                     For 7 days. Leave this off on a shared computer.
                   </span>
                 </span>
@@ -191,7 +182,7 @@ export function AdminLogin({
               </div>
 
               <button ref={submitRef} type="submit" disabled={busy} className="btn-primary w-full">
-                {busy ? <Spinner size="sm" label={null} /> : <LogIn className="w-4 h-4" aria-hidden="true" />}
+                {busy && <Spinner size="sm" label={null} />}
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
               <div aria-live="polite" className="empty:hidden">
@@ -204,11 +195,11 @@ export function AdminLogin({
             </form>
           </div>
 
-          <details className="mt-4 rounded-xl border border-white/[0.07] bg-white/[0.02] text-[13px]">
-            <summary className="cursor-pointer select-none px-3.5 py-2.5 min-h-10 text-slate-300 hover:text-white">
+          <details className="mt-8 border-t border-line pt-3 text-[13px]">
+            <summary className="min-h-10 cursor-pointer select-none py-2 text-slate-300 hover:text-white">
               Need help signing in?
             </summary>
-            <div className="px-3.5 pb-3.5 space-y-2.5 text-slate-400 leading-relaxed">
+            <div className="space-y-2.5 pb-3 leading-relaxed text-slate-400">
               <p>
                 <span className="font-medium text-slate-200">First time:</span> sign in with the username{' '}
                 <code className="text-slate-200">admin</code> and your server’s <code className="text-slate-200">ADMIN_SECRET</code>{' '}
@@ -223,9 +214,7 @@ export function AdminLogin({
               </p>
             </div>
           </details>
-          <p className="mt-4 text-center text-xs text-slate-500 leading-relaxed">
-            After 5 wrong attempts, sign-in is paused for 15 minutes.
-          </p>
+          <p className="text-xs leading-relaxed text-slate-400">After 5 wrong attempts, sign-in is paused for 15 minutes.</p>
         </div>
       </main>
       {/* No site footer here: it is the Bangla public site's; the admin panel is English. */}

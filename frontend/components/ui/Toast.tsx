@@ -108,11 +108,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
-const TONES: Record<ToastTone, { Icon: typeof Info; icon: string; bar: string }> = {
-  success: { Icon: CheckCircle2, icon: 'text-emerald-400', bar: 'bg-emerald-400' },
-  error: { Icon: AlertCircle, icon: 'text-red-400', bar: 'bg-red-400' },
-  warning: { Icon: AlertTriangle, icon: 'text-amber-400', bar: 'bg-amber-400' },
-  info: { Icon: Info, icon: 'text-sky-400', bar: 'bg-sky-400' },
+const TONES: Record<ToastTone, { Icon: typeof Info; icon: string }> = {
+  success: { Icon: CheckCircle2, icon: 'text-indigo-400' },
+  error: { Icon: AlertCircle, icon: 'text-red-400' },
+  warning: { Icon: AlertTriangle, icon: 'text-amber-400' },
+  info: { Icon: Info, icon: 'text-slate-400' },
 }
 
 function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: string) => void }) {
@@ -134,15 +134,13 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: str
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="ui-toast pointer-events-auto relative w-full max-w-[420px] overflow-hidden rounded-xl border border-white/10
-                 bg-raised/95 backdrop-blur-md shadow-xl shadow-black/40"
+      className="ui-toast pointer-events-auto w-full max-w-[420px] rounded-xl border border-line bg-raised shadow-pop"
     >
-      <span className={`absolute inset-y-0 left-0 w-1 ${tone.bar}`} aria-hidden="true" />
       <div className="flex items-start gap-3 py-3 pl-4 pr-2">
-        <tone.Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${tone.icon}`} aria-hidden="true" />
+        <tone.Icon className={`w-[18px] h-[18px] mt-0.5 flex-shrink-0 ${tone.icon}`} aria-hidden="true" />
         <div className="flex-1 min-w-0">
-          <p className="text-[13px] font-semibold text-white break-words">{toast.title}</p>
-          {toast.description && <div className="mt-0.5 text-xs leading-relaxed text-slate-400 break-words">{toast.description}</div>}
+          <p className="text-sm font-semibold text-white break-words">{toast.title}</p>
+          {toast.description && <div className="mt-0.5 text-[13px] leading-relaxed text-slate-300 break-words">{toast.description}</div>}
           {toast.action && (
             <button
               type="button"
@@ -150,7 +148,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: str
                 toast.action?.onClick()
                 onDismiss(toast.id)
               }}
-              className="mt-2 text-xs font-semibold text-indigo-300 hover:text-indigo-200 underline-offset-2 hover:underline"
+              className="text-link mt-2 text-[13px] font-semibold"
             >
               {toast.action.label}
             </button>
@@ -160,7 +158,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: str
           type="button"
           onClick={() => onDismiss(toast.id)}
           aria-label="নোটিফিকেশন বন্ধ করুন"
-          className="w-9 h-9 -my-1.5 flex-shrink-0 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-white hover:bg-white/10 transition-colors"
+          className="btn-icon -my-1.5"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>

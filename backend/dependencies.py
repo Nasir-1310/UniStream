@@ -20,9 +20,14 @@ import math
 import threading
 import unicodedata
 from datetime import date
+from typing import Annotated
 
 from fastapi import Header, HTTPException, Request
+from pydantic import StringConstraints
 
+import credit_store
+import credits
+import email_service
 import security
 import storage
 
@@ -31,7 +36,11 @@ SESSION_EXPIRED_MESSAGE = "Your session has expired. Please sign in again."
 PENDING_MESSAGE = (
     "Your account is waiting for admin approval. You'll get an email when it's approved."
 )
+PENDING_WHATSAPP_MESSAGE = (
+    "Your account is waiting for admin approval. You'll get your password on WhatsApp when it's approved."
+)
 BLOCKED_MESSAGE = "Your account has been blocked. Contact the administrator."
+INTERNAL_ERROR_MESSAGE = "Something went wrong on our side. Please try again in a moment."
 
 DEFAULT_DAILY_LIMIT = 4
 MAX_DAILY_LIMIT = 10_000
@@ -75,7 +84,8 @@ def status_error(user: dict) -> HTTPException | None:
     if user.get("status") == "blocked":
         return HTTPException(status_code=403, detail=BLOCKED_MESSAGE)
     if user.get("status") != "approved":
-        return HTTPException(status_code=403, detail=PENDING_MESSAGE)
+        by_email = user.get("email") and email_service.enabled()
+        return HTTPException(status_code=403, detail=PENDING_MESSAGE if by_email else PENDING_WHATSAPP_MESSAGE)
     return None
 
 
@@ -129,7 +139,7 @@ def session_user(token: str | None) -> dict:
     error = status_error(user)
     if error is not None:
         raise error
-    return user
+    return credits.ensure_welcome(user)
 
 
 def bearer_token(authorization: str | None) -> str | None:
@@ -182,6 +192,12 @@ PHONE_INPUT_MAX = 20
 NOTE_MAX = 300
 ID_MAX = 64
 TOKEN_MAX = 2048
+
+# A pasted link. Which sites it may lead to is checked by security.py.
+RequestedUrl = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=8, max_length=security.URL_MAX),
+]
 
 
 def capped(value, max_length: int, label: str):
@@ -293,6 +309,8 @@ def public_user(user: dict, default_limit: int | None = None) -> dict:
     """The account as its owner sees it (never includes the password hash)."""
     if default_limit is None:
         default_limit = default_daily_limit()
+    user = credits.ensure_welcome(user)
+    with_credits = credits.rules().enabled
     return {
         "id": user["id"],
         "name": user.get("name"),
@@ -301,7 +319,19 @@ def public_user(user: dict, default_limit: int | None = None) -> dict:
         "status": user.get("status"),
         "temp_password": bool(user.get("temp_password")),
         "created_at": user.get("created_at"),
-        "usage": usage_payload(used_today(user), effective_limit(user, default_limit)),
+        # With credits on, the daily limits do not apply.
+        "usage": usage_payload(
+            used_today(user), None if with_credits else effective_limit(user, default_limit)
+        ),
+        "credits": credits_payload(user) if with_credits else None,
+        "total_downloads": int(user.get("total_downloads") or 0),
+    }
+
+
+def credits_payload(user: dict) -> dict:
+    return {
+        "balance": int(user.get("credits") or 0),
+        "used": int(user.get("credits_used") or 0),
     }
 
 
@@ -319,6 +349,9 @@ def admin_user(user: dict, default_limit: int, today: date | None = None) -> dic
         "effective_limit": effective_limit(user, default_limit),
         "used_today": used_today(user, today),
         "total_downloads": int(user.get("total_downloads") or 0),
+        "credits": int(user.get("credits") or 0),
+        "credits_used": int(user.get("credits_used") or 0),
+        "taka_paid": int(user.get("taka_paid") or 0),
         "has_password": bool(user.get("password_hash")),
         "temp_password": bool(user.get("temp_password")),
         "approved_at": user.get("approved_at"),
@@ -420,8 +453,10 @@ def download_room(user: dict) -> tuple[int | None, str | None, str | None]:
 
     Code is None when there is room: today's completed downloads plus the
     ones in progress are below the limit, and fewer than two are running.
+    With credits on there is no daily limit; the balance decides instead
+    (check_credits, reserve_download).
     """
-    limit = effective_limit(user, default_daily_limit())
+    limit = None if credits.rules().enabled else effective_limit(user, default_daily_limit())
     used = used_today(user)
     active = download_slots.active(user["id"])
     if active >= MAX_CONCURRENT_DOWNLOADS_PER_USER:
@@ -441,13 +476,21 @@ def check_download_room(user: dict) -> None:
         raise HTTPException(status_code=409, detail=message)
 
 
-def reserve_download(ticket: dict) -> tuple[dict, str, int | None]:
+def check_credits(user: dict, cost: int) -> None:
+    """402 when the account cannot pay `cost` (nothing is held or taken yet)."""
+    balance = credits.available(user)
+    if cost > balance:
+        raise HTTPException(status_code=402, detail=credits.not_enough_message(cost, balance))
+
+
+def reserve_download(ticket: dict, hold: str = "", cost: int = 0) -> tuple[dict, str, int | None]:
     """Start of a download from verified ticket claims (security.verify_download_ticket):
     (account, platform key, effective limit).
 
-    Raises DownloadRefused with code "auth", "platform", "limit" or "busy".
-    On success one slot is held; the caller must end it with
-    complete_download() or release_download().
+    Raises DownloadRefused with code "auth", "platform", "limit", "busy" or
+    "credits". On success one slot is held, and `cost` credits under the name
+    `hold`; the caller must end both with complete_download() or
+    release_download().
     """
     try:
         platform = security.ensure_supported_url(ticket["url"])
@@ -467,8 +510,44 @@ def reserve_download(ticket: dict) -> tuple[dict, str, int | None]:
         limit, code, message = download_room(user)
         if code is not None:
             raise DownloadRefused(code, message)
+        if cost:
+            user = credits.ensure_welcome(user)
+            hold_credits(user, hold, cost)
         download_slots.add(user["id"])
     return user, platform, limit
+
+
+def hold_credits(user: dict, hold: str, cost: int) -> None:
+    """Set `cost` aside for a running download, or raise DownloadRefused("credits")."""
+    try:
+        credits.holds.put(user["id"], hold, cost, int(user.get("credits") or 0))
+    except credits.NotEnoughCredits as exc:
+        raise DownloadRefused("credits", credits.not_enough_message(cost, exc.args[0])) from None
+
+
+def raise_hold(user_id: str, hold: str, cost: int) -> None:
+    """The video turned out longer than expected: hold its real price instead."""
+    with user_lock(user_id):
+        user = storage.get_user_by_id(user_id)
+        if user is not None:
+            hold_credits(user, hold, cost)
+
+
+def pay_download(user_id: str, hold: str, cost: int, title: str) -> int | None:
+    """Take a finished download's price; returns the new balance (None: account gone).
+
+    Raises DownloadRefused("credits") when the balance no longer covers it.
+    """
+    with user_lock(user_id):
+        try:
+            return credit_store.move_credits(user_id, -cost, "download", ref=hold, note=title)
+        except credit_store.UnknownAccount:
+            return None
+        except credits.NotEnoughCredits:
+            balance = int((storage.get_user_by_id(user_id) or {}).get("credits") or 0)
+            raise DownloadRefused("credits", credits.not_enough_message(cost, balance)) from None
+        finally:
+            credits.holds.drop(user_id, hold)
 
 
 def complete_download(user_id: str) -> int:
@@ -480,11 +559,12 @@ def complete_download(user_id: str) -> int:
             download_slots.release(user_id)
 
 
-def release_download(user_id: str) -> None:
+def release_download(user_id: str, hold: str = "") -> None:
     """Free the slot of a download that failed or was abandoned (not counted).
 
     No account lock is needed: nothing is counted, so a start that runs
     concurrently is right whether it sees the slot or not. That keeps this
     safe to call on the event loop.
     """
+    credits.holds.drop(user_id, hold)
     download_slots.release(user_id)

@@ -29,6 +29,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+import credits
 import email_service
 import security
 import storage
@@ -265,6 +266,7 @@ def _issue_credentials(user: dict, default_limit: int, *, new_password: bool) ->
             login=address,
             password=password,
             daily_limit=effective_limit(user, default_limit),
+            credits=int(user.get("credits") or 0) if credits.rules().enabled else None,
             login_url=f"{email_service.app_url()}/",
             phone=user.get("phone"),
             new_password=new_password,
@@ -299,7 +301,7 @@ def _approve(user: dict, send_credentials: bool, default_limit: int) -> tuple[di
     if user.get("status") != "approved" or not user.get("approved_at"):
         fields["approved_at"] = _now()
     had_password = bool(user.get("password_hash"))
-    user = _updated_or_404(storage.update_user(user["id"], fields))
+    user = credits.ensure_welcome(_updated_or_404(storage.update_user(user["id"], fields)))
     if not send_credentials or already_active:
         return user, None
     return _issue_credentials(user, default_limit, new_password=had_password)
@@ -309,7 +311,7 @@ def _set_status(user: dict, status: str) -> dict:
     fields: dict = {"status": status}
     if status == "approved" and not user.get("approved_at"):
         fields["approved_at"] = _now()
-    return _updated_or_404(storage.update_user(user["id"], fields))
+    return credits.ensure_welcome(_updated_or_404(storage.update_user(user["id"], fields)))
 
 
 def _parse_day(value: str | None, label: str) -> date | None:
@@ -413,7 +415,7 @@ def overview():
             "email": email_service.email_status(),
             "auth_secret_configured": security.auth_secret_configured(),
             "storage": "supabase" if storage.SUPABASE_CONFIGURED else "sqlite",
-            "persistent": bool(storage.SUPABASE_CONFIGURED),
+            "persistent": storage.is_persistent(),
             "timezone": zone_name,
         },
     }
@@ -429,6 +431,7 @@ def list_users(
     page_size: int = Query(25, ge=1, le=storage.MAX_USER_PAGE_SIZE),
     sort: Literal[
         "created_at", "name", "last_login_at", "last_download_at", "total_downloads", "status",
+        "credits", "credits_used", "taka_paid",
     ] = "created_at",
     order: Literal["asc", "desc"] = "desc",
 ):
@@ -456,6 +459,7 @@ def create_user(body: CreateUserRequest):
         )
     except storage.DuplicateUserError as exc:
         raise HTTPException(status_code=409, detail=DUPLICATE_MESSAGES[exc.field]) from None
+    user = credits.ensure_welcome(user)
     credentials = None
     if body.status == "approved" and body.send_credentials:
         user, credentials = _issue_credentials(user, default_limit, new_password=False)
@@ -592,7 +596,7 @@ def export_logs(
         writer = csv.writer(buffer)
         writer.writerow([
             f"Downloaded at ({zone_name})", "Downloaded at (UTC)", "User", "User ID",
-            "Platform", "Title", "Quality", "File size (bytes)", "URL", "Log ID",
+            "Platform", "Title", "Quality", "File size (bytes)", "Credits", "URL", "Log ID",
         ])
         yield "﻿" + buffer.getvalue()
         buffer.seek(0)
@@ -609,6 +613,7 @@ def export_logs(
                     _csv_cell(log.get("platform")), _csv_cell(log.get("title")),
                     _csv_cell(log.get("quality")),
                     "" if log.get("file_size") is None else log["file_size"],
+                    "" if log.get("credits") is None else log["credits"],
                     _csv_cell(log.get("url")), log.get("id") or "",
                 ])
                 if count % 500 == 0:

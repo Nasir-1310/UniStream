@@ -10,7 +10,7 @@
 // stores the fresh session; every other admin session ends.
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Check, Circle, Save } from 'lucide-react'
+import { Check, Circle } from 'lucide-react'
 import { Alert, Field, PasswordInput, Spinner, describedBy } from '@/components/ui'
 import { adminChangeCredentials, apiErrorMessage, apiErrorStatus, type AdminAuthResponse, type AdminSession } from '@/lib/api'
 import {
@@ -253,11 +253,11 @@ export function AdminCredentialsForm({
       </div>
 
       <div className="mt-5 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center">
-        <button ref={submitRef} type="submit" disabled={busy} className={`btn-primary ${mode === 'setup' ? 'w-full min-[420px]:w-auto' : 'btn-sm'}`}>
-          {busy ? <Spinner size="sm" label={null} /> : <Save className="w-4 h-4" aria-hidden="true" />}
+        <button ref={submitRef} type="submit" disabled={busy} className={`btn-primary ${mode === 'setup' ? 'w-full min-[420px]:w-auto' : 'btn-sm whitespace-nowrap'}`}>
+          {busy && <Spinner size="sm" label={null} />}
           {busy ? 'Saving…' : mode === 'setup' ? 'Save and continue' : 'Save changes'}
         </button>
-        <p className="text-xs text-slate-500">You’ll stay signed in here. Other devices are signed out.</p>
+        <p className="text-xs text-slate-400">You’ll stay signed in here. Other devices are signed out.</p>
       </div>
     </form>
   )
@@ -265,7 +265,7 @@ export function AdminCredentialsForm({
 
 function Rule({ met, children }: { met: boolean; children: string }) {
   return (
-    <li className={`flex items-center gap-2 ${met ? 'text-emerald-300' : 'text-slate-500'}`}>
+    <li className={`flex items-center gap-2 ${met ? 'text-indigo-400' : 'text-slate-400'}`}>
       {met ? <Check className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" /> : <Circle className="w-3 h-3 mx-px flex-shrink-0" aria-hidden="true" />}
       <span>
         {children}

@@ -1,54 +1,21 @@
 'use client'
 // frontend/app/account/page.tsx
 //
-// The signed-in user's account: profile details, today's download allowance,
-// password change (with a nudge while the admin-issued temporary password is
+// The signed-in user's account: profile details, credits, password change (with a nudge while the admin-issued temporary password is
 // still in use) and sign-out.
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import Link from 'next/link'
-import {
-  CalendarDays,
-  Download,
-  Infinity as InfinityIcon,
-  KeyRound,
-  LogOut,
-  Mail,
-  Phone,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  type LucideIcon,
-} from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
-import { Alert, PageLoader, PasswordInput, Spinner, StatusBadge, useToast } from '@/components/ui'
-import { apiErrorMessage, apiErrorStatus, changePassword, type PublicUser, type Usage } from '@/lib/api'
+import { Alert, PageLoader, PasswordInput, Spinner, useToast } from '@/components/ui'
+import { apiErrorMessage, apiErrorStatus, changePassword, type PublicUser } from '@/lib/api'
 import { useSession } from '@/lib/auth'
-import { EMPTY, formatDateBn, formatNumber, formatPhone, formatTime, formatTimeUntilBn, initials, usagePercent } from '@/lib/format'
+import { creditsBn } from '@/lib/credits'
+import { EMPTY, formatDateBn, formatNumber, formatPhone } from '@/lib/format'
 import { PASSWORD_MIN, validatePassword, validatePasswordConfirm } from '@/lib/validation'
 import { bnError } from '@/lib/serverText'
-
-// ── Clock (for "resets in 7 h 20 min") ────────────────────────────────────────
-// A coarse external store: the snapshot only changes every 30 s, so renders
-// stay cheap, and the server render (0) never shows a relative time.
-
-const CLOCK_MS = 30_000
-
-function subscribeClock(callback: () => void): () => void {
-  const id = window.setInterval(callback, CLOCK_MS)
-  document.addEventListener('visibilitychange', callback)
-  return () => {
-    window.clearInterval(id)
-    document.removeEventListener('visibilitychange', callback)
-  }
-}
-const readClock = () => Math.floor(Date.now() / CLOCK_MS) * CLOCK_MS
-const readServerClock = () => 0
-
-function useClock(): number {
-  return useSyncExternalStore(subscribeClock, readClock, readServerClock)
-}
 
 /**
  * Set `.current` to an element in a submit handler; it gets focus once `busy`
@@ -64,10 +31,6 @@ function useFocusWhenIdle(busy: boolean) {
   return target
 }
 
-function timezoneLabel(tz: string): string {
-  return tz === 'Asia/Dhaka' ? '(বাংলাদেশ সময়)' : tz.replace(/_/g, ' ')
-}
-
 // ═════════════════════════════════════════════════════════════════════════════
 // Page
 // ═════════════════════════════════════════════════════════════════════════════
@@ -77,10 +40,10 @@ export default function AccountPage() {
 
   let content: ReactNode
   if (user) {
-    content = <AccountContent user={user} refresh={refresh} signOut={signOut} />
+    content = <AccountContent user={user} signOut={signOut} />
   } else if (error && !loading) {
     content = (
-      <div className="max-w-md mx-auto surface-card p-5 sm:p-6">
+      <div className="max-w-md">
         <Alert tone="danger" title="আপনার অ্যাকাউন্ট লোড করা যায়নি">
           {error}
         </Alert>
@@ -95,23 +58,36 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="min-h-svh flex flex-col page-bg">
+    <div className="flex min-h-svh flex-col">
       <Navbar />
-      <main id="main" className="relative z-10 flex-1 px-4 sm:px-8 py-6 sm:py-12">
-        <div className="max-w-5xl mx-auto">{content}</div>
+      <main id="main" className="container-page flex-1 py-8 sm:py-12">
+        {content}
       </main>
       <Footer />
     </div>
   )
 }
 
-interface AccountContentProps {
-  user: PublicUser
-  refresh: () => Promise<PublicUser | null>
-  signOut: () => void
+/** One part of the page: what it is on the left, the thing itself on the right. */
+function Part({ id, title, text, children }: { id: string; title: string; text?: ReactNode; children: ReactNode }) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="scroll-mt-20 gap-x-16 border-t border-line py-8 md:grid md:grid-cols-[17rem_minmax(0,1fr)] sm:py-10"
+    >
+      <div>
+        <h2 id={`${id}-title`} className="text-lg font-semibold text-white">
+          {title}
+        </h2>
+        {text && <div className="mt-1 text-sm leading-relaxed text-slate-400">{text}</div>}
+      </div>
+      <div className="mt-5 max-w-xl md:mt-0">{children}</div>
+    </section>
+  )
 }
 
-function AccountContent({ user, refresh, signOut }: AccountContentProps) {
+function AccountContent({ user, signOut }: { user: PublicUser; signOut: () => void }) {
   // Arriving via /account#password (Navbar's temporary-password nudge): the
   // section didn't exist while the session loaded, so scroll to it now.
   useEffect(() => {
@@ -127,250 +103,66 @@ function AccountContent({ user, refresh, signOut }: AccountContentProps) {
 
   return (
     <>
-      <header className="mb-6 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white">অ্যাকাউন্ট</h1>
-        <p className="mt-1.5 text-sm sm:text-[15px] text-slate-400">
-          আপনার তথ্য, আজকের ডাউনলোড আর পাসওয়ার্ড।
-        </p>
-      </header>
+      <h1 className="mb-7 text-[1.625rem] font-semibold text-white sm:mb-9 sm:text-3xl">অ্যাকাউন্ট</h1>
 
       {user.temp_password && (
         <Alert
-          tone="warning"
-          title="আপনি অস্থায়ী পাসওয়ার্ড ব্যবহার করছেন"
-          className="mb-6"
+          tone="info"
+          title="নিজের পাসওয়ার্ড দিন"
+          className="mb-8"
           action={
-            <button type="button" onClick={goToPasswordForm} className="btn-outline btn-sm">
-              <KeyRound className="w-4 h-4" aria-hidden="true" />
-              নিজের পাসওয়ার্ড সেট করুন
+            <button type="button" onClick={goToPasswordForm} className="btn-outline">
+              পাসওয়ার্ড বদলান
             </button>
           }
         >
-          অনুমোদনের ইমেইলে একটি অস্থায়ী পাসওয়ার্ড দেওয়া হয়েছিল। অ্যাকাউন্ট নিরাপদ রাখতে শুধু আপনি জানেন এমন পাসওয়ার্ড দিয়ে বদলে নিন।
+          এখনকার পাসওয়ার্ডটি আমাদের দেওয়া। শুধু আপনি জানেন এমন একটি দিয়ে বদলে নিন।
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-5">
-        <UsageCard usage={user.usage} refresh={refresh} className="lg:col-span-3 lg:order-2" />
-        <ProfileCard user={user} className="lg:col-span-2 lg:order-1" />
-      </div>
+      <Part id="profile" title="আপনার তথ্য" text="কিছু বদলাতে হলে আমাদের জানান।">
+        <dl className="text-[15px]">
+          {[
+            ['নাম', user.name || EMPTY],
+            ['মোবাইল নম্বর', formatPhone(user.phone)],
+            ['ইমেইল', user.email || EMPTY],
+            ['অ্যাকাউন্ট খোলা', formatDateBn(user.created_at, { time: false })],
+            ['মোট ডাউনলোড', formatNumber(user.total_downloads ?? user.usage.used)],
+          ].map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-6 border-b border-line py-3 first:pt-0">
+              <dt className="flex-shrink-0 text-slate-400">{label}</dt>
+              <dd className="min-w-0 break-words text-right text-white">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Part>
+
+      {user.credits && (
+        <Part id="credits" title="ক্রেডিট">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-[15px]">
+              <span className="block text-2xl font-semibold tabular-nums text-white">{creditsBn(user.credits.balance)}</span>
+              এ পর্যন্ত খরচ {formatNumber(user.credits.used)}
+            </p>
+            <Link href="/credits" className="btn-secondary">
+              টপ-আপ ও হিসাব
+            </Link>
+          </div>
+        </Part>
+      )}
 
       <ChangePasswordSection user={user} />
 
-      <section
-        aria-labelledby="signout-title"
-        className="mt-4 sm:mt-6 surface-card p-5 sm:p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+      <Part
+        id="signout"
+        title="সাইন আউট"
+        text="এই ডিভাইসে 30 দিন পর্যন্ত সাইন ইন থাকবেন। ফোন হারালে পাসওয়ার্ড বদলান, তাহলে অন্য সব ডিভাইস থেকে সাইন আউট হয়ে যাবে।"
       >
-        <div className="min-w-0">
-          <h2 id="signout-title" className="text-base font-semibold text-white">
-            সাইন আউট
-          </h2>
-          <p className="mt-1 text-[13px] leading-relaxed text-slate-400 max-w-xl">
-            এই ডিভাইসে ৩০ দিন পর্যন্ত সাইন ইন থাকবেন। ফোন হারিয়েছেন বা অন্যের কম্পিউটার ব্যবহার করেছেন? পাসওয়ার্ড
-            বদলালে অন্য সব ডিভাইস থেকে সাইন আউট হয়ে যাবে।
-          </p>
-        </div>
-        <button type="button" onClick={signOut} className="btn-secondary w-full sm:w-auto flex-shrink-0">
-          <LogOut className="w-4 h-4" aria-hidden="true" />
+        <button type="button" onClick={signOut} className="btn-secondary">
           সাইন আউট
         </button>
-      </section>
+      </Part>
     </>
-  )
-}
-
-// ── Profile ───────────────────────────────────────────────────────────────────
-
-function DetailRow({ Icon, label, children }: { Icon: LucideIcon; label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-3 py-3">
-      <Icon className="w-4 h-4 mt-0.5 flex-shrink-0 text-slate-500" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <dt className="text-xs text-slate-500">{label}</dt>
-        <dd className="mt-0.5 text-sm text-slate-200 break-words">{children}</dd>
-      </div>
-    </div>
-  )
-}
-
-function ProfileCard({ user, className = '' }: { user: PublicUser; className?: string }) {
-  return (
-    <section aria-labelledby="profile-title" className={`surface-card p-5 sm:p-6 ${className}`}>
-      <div className="flex items-center gap-4">
-        <span
-          className="w-14 h-14 flex-shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center text-lg font-bold text-[#fff]"
-          aria-hidden="true"
-        >
-          {initials(user.name || user.email)}
-        </span>
-        <div className="min-w-0">
-          <h2 id="profile-title" className="text-lg font-semibold text-white truncate">
-            {user.name || 'আপনার প্রোফাইল'}
-          </h2>
-          <div className="mt-1">
-            <StatusBadge status={user.status} label={{ approved: 'অনুমোদিত', pending: 'অপেক্ষমাণ', blocked: 'ব্লক করা' }[user.status]} />
-          </div>
-        </div>
-      </div>
-
-      <dl className="mt-4 divide-y divide-white/[0.06] border-t border-white/[0.06]">
-        <DetailRow Icon={Mail} label="ইমেইল">
-          {user.email || EMPTY}
-        </DetailRow>
-        <DetailRow Icon={Phone} label="মোবাইল নম্বর">
-          {formatPhone(user.phone)}
-        </DetailRow>
-        <DetailRow Icon={CalendarDays} label="সদস্য হয়েছেন">
-          {formatDateBn(user.created_at, { time: false })}
-        </DetailRow>
-      </dl>
-      <p className="mt-3 text-xs leading-relaxed text-slate-500">
-        ইমেইল বা মোবাইল নম্বর দিয়ে সাইন ইন করতে পারবেন। এই তথ্য বদলাতে অ্যাডমিনের সাথে যোগাযোগ করুন।
-      </p>
-    </section>
-  )
-}
-
-// ── Today's usage ─────────────────────────────────────────────────────────────
-
-function UsageCard({
-  usage,
-  refresh,
-  className = '',
-}: {
-  usage: Usage
-  refresh: () => Promise<PublicUser | null>
-  className?: string
-}) {
-  const toast = useToast()
-  const now = useClock()
-  const [refreshing, setRefreshing] = useState(false)
-  const refreshedFor = useRef<string | null>(null)
-
-  const unlimited = usage.limit === null
-  const limit = usage.limit ?? 0
-  const remaining = unlimited ? null : Math.max(0, usage.remaining ?? limit - usage.used)
-  const percent = usagePercent(usage)
-  const resetsAt = formatTime(usage.resets_at, usage.timezone)
-  const resetPassed = now > 0 && now >= Date.parse(usage.resets_at)
-  const resetsIn = now > 0 && !resetPassed ? formatTimeUntilBn(usage.resets_at, now) : null
-
-  // Past midnight the cached numbers are yesterday's: fetch today's once.
-  useEffect(() => {
-    if (!resetPassed || refreshedFor.current === usage.resets_at) return
-    refreshedFor.current = usage.resets_at
-    refresh().catch(() => undefined)
-  }, [resetPassed, usage.resets_at, refresh])
-
-  async function onRefresh() {
-    setRefreshing(true)
-    try {
-      await refresh()
-    } catch (err) {
-      toast.error('ব্যবহারের তথ্য রিফ্রেশ করা যায়নি', { description: apiErrorMessage(err) })
-    } finally {
-      setRefreshing(false)
-    }
-  }
-
-  const barColor =
-    remaining === null ? 'bg-indigo-400' : remaining === 0 ? 'bg-red-400' : remaining === 1 ? 'bg-amber-400' : 'bg-emerald-400'
-
-  let status: ReactNode
-  if (unlimited) {
-    status = 'আপনার অ্যাকাউন্টে আনলিমিটেড ডাউনলোড।'
-  } else if (limit === 0) {
-    status = 'আপনার অ্যাকাউন্টে ডাউনলোড বন্ধ আছে। ভুল মনে হলে অ্যাডমিনের সাথে যোগাযোগ করুন।'
-  } else if (remaining === 0) {
-    status = 'আজকের সব ডাউনলোড ব্যবহার হয়ে গেছে। সীমা নতুন করে শুরু হলে আবার পাবেন।'
-  } else {
-    status = (
-      <>
-        আজ আরও <strong className="text-white">{formatNumber(remaining ?? 0)}</strong>টি ডাউনলোড বাকি।
-      </>
-    )
-  }
-
-  return (
-    <section aria-labelledby="usage-title" className={`surface-card p-5 sm:p-6 flex flex-col ${className}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 id="usage-title" className="text-base font-semibold text-white">
-            আজকের ডাউনলোড
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500">শুধু সম্পূর্ণ ডাউনলোড গোনা হয়। লিংক দেখা ফ্রি।</p>
-        </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={refreshing}
-          className="btn-icon -mr-2 -mt-1"
-          aria-label="আজকের ব্যবহার রিফ্রেশ করুন"
-          title="রিফ্রেশ"
-        >
-          {refreshing ? <Spinner size="sm" label={null} /> : <RefreshCw className="w-4 h-4" aria-hidden="true" />}
-        </button>
-      </div>
-
-      <div className="mt-5 flex items-end gap-2" aria-hidden="true">
-        {unlimited ? (
-          <>
-            <InfinityIcon className="w-9 h-9 text-indigo-300" />
-            <span className="pb-1 text-sm text-slate-400">
-              আনলিমিটেড · আজ {formatNumber(usage.used)}টি
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="text-4xl sm:text-5xl font-bold text-white tabular-nums leading-none" style={{ fontFamily: 'var(--font-display)' }}>
-              {formatNumber(usage.used)}
-            </span>
-            <span className="pb-1 text-lg text-slate-500 tabular-nums">/ {formatNumber(limit)} ব্যবহৃত</span>
-          </>
-        )}
-      </div>
-
-      {!unlimited && (
-        <div
-          role="progressbar"
-          aria-label="আজ ব্যবহার করা ডাউনলোড"
-          aria-valuemin={0}
-          aria-valuemax={limit}
-          aria-valuenow={Math.min(usage.used, limit)}
-          aria-valuetext={`${limit}টির মধ্যে ${usage.used}টি ব্যবহৃত`}
-          className="mt-4 h-2.5 rounded-full bg-white/[0.07] overflow-hidden"
-        >
-          <div className={`h-full rounded-full transition-[width] duration-500 ${barColor}`} style={{ width: `${percent}%` }} />
-        </div>
-      )}
-
-      <p className="mt-4 text-sm text-slate-300" aria-live="polite">
-        {status}
-      </p>
-      {!unlimited && (
-        <p className="mt-1 text-[13px] text-slate-500">
-          নতুন করে শুরু: <span className="text-slate-300">{resetsAt}</span> {timezoneLabel(usage.timezone)}
-          {resetsIn && <> · {resetsIn} পর</>}
-        </p>
-      )}
-
-      {/* Pushes the footer down when the grid row is taller than this card. */}
-      <div className="flex-1" aria-hidden="true" />
-      <div className="mt-5 pt-5 border-t border-white/[0.06] flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {!unlimited ? (
-          <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500">
-            <Sparkles className="w-4 h-4 flex-shrink-0 text-violet-300" aria-hidden="true" />
-            <span>আরও ডাউনলোড দরকার? অ্যাডমিনের সাথে যোগাযোগ করুন।</span>
-          </p>
-        ) : (
-          <span />
-        )}
-        <Link href="/download" className="btn-primary btn-sm flex-shrink-0">
-          <Download className="w-4 h-4" aria-hidden="true" />
-          ভিডিও ডাউনলোড
-        </Link>
-      </div>
-    </section>
   )
 }
 
@@ -452,29 +244,12 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
   }
 
   return (
-    <section
+    <Part
       id="password"
-      aria-labelledby="password-title"
-      className="mt-4 sm:mt-6 surface-card p-5 sm:p-6 scroll-mt-20 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-10"
+      title={temp ? 'নিজের পাসওয়ার্ড দিন' : 'পাসওয়ার্ড বদলান'}
+      text={`অন্তত ${PASSWORD_MIN}টি অক্ষর, তার মধ্যে একটি অক্ষর আর একটি সংখ্যা। অন্য সাইটের পাসওয়ার্ড এখানে দেবেন না।`}
     >
-      <div>
-        <div className="flex items-center gap-3">
-          <span className="w-10 h-10 flex-shrink-0 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-          </span>
-          <h2 id="password-title" className="text-base sm:text-lg font-semibold text-white">
-            {temp ? 'নিজের পাসওয়ার্ড সেট করুন' : 'পাসওয়ার্ড বদলান'}
-          </h2>
-        </div>
-        <ul className="mt-4 space-y-2 text-[13px] leading-relaxed text-slate-400">
-          <li>• অন্তত {PASSWORD_MIN}টি অক্ষর, তার মধ্যে একটি অক্ষর আর একটি সংখ্যা।</li>
-          <li>• যত লম্বা, তত শক্তিশালী: ৩–৪ শব্দের ছোট একটি বাক্য দিন।</li>
-          <li>• অন্য সাইটের পাসওয়ার্ড এখানে আবার ব্যবহার করবেন না।</li>
-          <li>• এখানে সাইন ইন থাকবেন; অন্য ডিভাইস থেকে সাইন আউট হবে।</li>
-        </ul>
-      </div>
-
-      <form onSubmit={onSubmit} noValidate className="mt-5 md:mt-0">
+      <form onSubmit={onSubmit} noValidate className="max-w-md">
         {/* Lets password managers save the new password against the right account. */}
         <input
           type="text"
@@ -503,11 +278,11 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
             name="current-password"
             label={temp ? 'অস্থায়ী পাসওয়ার্ড' : 'বর্তমান পাসওয়ার্ড'}
             labelAside={
-              <Link href={forgotHref} className="text-[13px] font-medium text-indigo-300 hover:text-indigo-200 rounded py-1">
+              <Link href={forgotHref} className="text-link link-tap text-sm">
                 ভুলে গেছেন?
               </Link>
             }
-            hint={temp ? 'অনুমোদনের ইমেইলে পাওয়া পাসওয়ার্ড।' : undefined}
+            hint={temp ? 'অনুমোদনের সময় পাওয়া পাসওয়ার্ড।' : undefined}
             autoComplete="current-password"
             value={current}
             onChange={e => {
@@ -562,6 +337,6 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
           )}
         </button>
       </form>
-    </section>
+    </Part>
   )
 }

@@ -27,7 +27,7 @@ export function Field({ htmlFor, label, hint, error, optional, labelAside, class
   return (
     <div className={className}>
       <div className="flex items-center justify-between gap-3 mb-1.5">
-        <label htmlFor={htmlFor} className="text-[13px] font-medium text-slate-300">
+        <label htmlFor={htmlFor} className="text-sm font-medium text-slate-100">
           {label}
           {optional && <span className="ml-1 font-normal text-slate-500">({isBanglaPage() ? 'ঐচ্ছিক' : 'optional'})</span>}
         </label>
@@ -37,14 +37,14 @@ export function Field({ htmlFor, label, hint, error, optional, labelAside, class
       {/* Always mounted so the live region announces errors as they appear. */}
       <div id={`${htmlFor}-error`} aria-live="polite" className="empty:hidden">
         {error && (
-          <p className="mt-1.5 flex items-start gap-1.5 text-xs text-red-400">
-            <AlertCircle className="w-3.5 h-3.5 mt-px flex-shrink-0" aria-hidden="true" />
+          <p className="mt-1.5 flex items-start gap-1.5 text-[13px] leading-relaxed text-red-300">
+            <AlertCircle className="w-3.5 h-3.5 mt-[3px] flex-shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </p>
         )}
       </div>
       {!error && hint && (
-        <p id={`${htmlFor}-hint`} className="mt-1.5 text-xs text-slate-500">
+        <p id={`${htmlFor}-hint`} className="mt-1.5 text-[13px] leading-relaxed text-slate-400">
           {hint}
         </p>
       )}

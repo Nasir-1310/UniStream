@@ -1,19 +1,19 @@
 'use client'
 // components/admin/UserEditModal.tsx
 //
-// Account details plus an edit form for name, email, phone, note and the
-// daily limit. Only changed fields are sent, so a legacy account without a
+// Account details plus an edit form for name, email, phone, note and (while
+// credits are off) the daily limit; and the account's credits. Only changed fields are sent, so a legacy account without a
 // phone number can still get a new limit without inventing one.
 
 import { useState, type FormEvent } from 'react'
-import { UserCog } from 'lucide-react'
 import { Alert, Field, Modal, Spinner, StatusBadge, describedBy, useToast } from '@/components/ui'
 import { adminUpdateUser, apiErrorMessage, type AdminUpdateUserRequest, type AdminUser } from '@/lib/api'
 import { EMPTY, formatDate, formatLimit, formatNumber, formatPhone, formatRelative } from '@/lib/format'
 import { NAME_MAX, validateEmail, validateName, validatePhone } from '@/lib/validation'
-import { useAdmin, userLabel } from './AdminContext'
+import { useAdmin, userLabel, type UserTab } from './AdminContext'
 import { DailyLimitField, limitToApi, limitValueFrom, type LimitValue } from './DailyLimitField'
-import { DetailList } from './parts'
+import { DetailList, FilterTabs } from './parts'
+import { UserCredits } from './UserCredits'
 
 type FieldName = 'name' | 'email' | 'phone' | 'note' | 'limit'
 type Errors = Partial<Record<FieldName, string>>
@@ -28,40 +28,68 @@ export function passwordState(user: AdminUser): string {
 
 const FORM_ID = 'admin-edit-user-form'
 
-export function UserEditModal({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
+interface UserEditModalProps {
+  user: AdminUser | null
+  initialTab?: UserTab
+  /** The account changed while the dialog stays open. */
+  onChanged: (user: AdminUser) => void
+  onClose: () => void
+}
+
+export function UserEditModal({ user, ...rest }: UserEditModalProps) {
+  return user && <UserDialog key={user.id} user={user} {...rest} />
+}
+
+function UserDialog({ user, initialTab = 'details', onChanged, onClose }: UserEditModalProps & { user: AdminUser }) {
+  const { creditsOn } = useAdmin()
+  const [tab, setTab] = useState<UserTab>(initialTab)
   const [busy, setBusy] = useState(false)
+  const details = tab === 'details' || !creditsOn
   return (
     <Modal
-      open={user !== null}
+      open
       onClose={onClose}
       dismissible={!busy}
       size="xl"
-      title={user ? userLabel(user) : ''}
-      description={user ? 'Account details and daily limit' : undefined}
-      icon={
-        <div className="w-10 h-10 rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-300 flex items-center justify-center">
-          <UserCog className="w-5 h-5" aria-hidden="true" />
-        </div>
-      }
+      title={userLabel(user)}
       footer={
-        <>
-          <button type="button" onClick={onClose} disabled={busy} className="btn-secondary">
-            Cancel
+        details ? (
+          <>
+            <button type="button" onClick={onClose} disabled={busy} className="btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" form={FORM_ID} disabled={busy} className="btn-primary">
+              {busy && <Spinner size="sm" label={null} />}
+              {busy ? 'Saving…' : 'Save changes'}
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={onClose} className="btn-secondary">
+            Close
           </button>
-          <button type="submit" form={FORM_ID} disabled={busy} className="btn-primary">
-            {busy && <Spinner size="sm" label={null} />}
-            {busy ? 'Saving…' : 'Save changes'}
-          </button>
-        </>
+        )
       }
     >
-      {user && <EditForm key={user.id} user={user} onClose={onClose} onBusyChange={setBusy} />}
+      {creditsOn && (
+        <div className="mb-5">
+          <FilterTabs
+            label="Part of the account"
+            tabs={[
+              { id: 'details', label: 'Details' },
+              { id: 'credits', label: 'Credits' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </div>
+      )}
+      {details ? <EditForm user={user} onClose={onClose} onBusyChange={setBusy} /> : <UserCredits user={user} onChanged={onChanged} />}
     </Modal>
   )
 }
 
 function EditForm({ user, onClose, onBusyChange }: { user: AdminUser; onClose: () => void; onBusyChange: (busy: boolean) => void }) {
-  const { handleAuthError, invalidate, overview } = useAdmin()
+  const { handleAuthError, invalidate, overview, creditsOn } = useAdmin()
   const toast = useToast()
   const defaultLimit = overview?.settings.default_daily_limit
   const [name, setName] = useState(user.name ?? '')
@@ -107,9 +135,11 @@ function EditForm({ user, onClose, onBusyChange }: { user: AdminUser; onClose: (
     if (cleanNote.length > NOTE_MAX) next.note = `Note must be at most ${NOTE_MAX} characters.`
     else if ((cleanNote || null) !== (user.note || null)) body.note = cleanNote || null
 
-    const limitResult = limitToApi(limit)
-    if (!limitResult.ok) next.limit = limitResult.error
-    else if (limitResult.value !== user.daily_limit) body.daily_limit = limitResult.value
+    if (!creditsOn) {
+      const limitResult = limitToApi(limit)
+      if (!limitResult.ok) next.limit = limitResult.error
+      else if (limitResult.value !== user.daily_limit) body.daily_limit = limitResult.value
+    }
 
     setErrors(next)
     if (Object.keys(next).length) return
@@ -136,14 +166,14 @@ function EditForm({ user, onClose, onBusyChange }: { user: AdminUser; onClose: (
   }
 
   const usage =
-    user.effective_limit === null
-      ? `${formatNumber(user.used_today)} today · Unlimited`
+    creditsOn || user.effective_limit === null
+      ? formatNumber(user.used_today)
       : `${formatNumber(user.used_today)} of ${formatLimit(user.effective_limit)}`
 
   return (
     <form id={FORM_ID} onSubmit={onSubmit} noValidate>
       <fieldset disabled={saving} className="min-w-0">
-      <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 sm:p-4">
+      <div className="border-b border-line pb-5">
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <StatusBadge status={user.status} size="md" />
           {user.identifier && user.identifier !== user.email && (
@@ -156,7 +186,7 @@ function EditForm({ user, onClose, onBusyChange }: { user: AdminUser; onClose: (
             ['Approved', formatDate(user.approved_at)],
             ['Last sign-in', user.last_login_at ? formatRelative(user.last_login_at) : 'Never'],
             ['Last download', user.last_download_at ? formatRelative(user.last_download_at) : 'Never'],
-            ['Today', usage],
+            ['Downloads today', usage],
             ['All-time downloads', formatNumber(user.total_downloads)],
             ['Password', passwordState(user)],
             ['Password emailed', user.credentials_sent_at ? formatDate(user.credentials_sent_at) : EMPTY],
@@ -236,17 +266,19 @@ function EditForm({ user, onClose, onBusyChange }: { user: AdminUser; onClose: (
             className="input-field"
           />
         </Field>
-        <div className="sm:col-span-2">
-          <DailyLimitField
-            value={limit}
-            onChange={value => {
-              setLimit(value)
-              clearError('limit')
-            }}
-            defaultLimit={defaultLimit}
-            error={errors.limit}
-          />
-        </div>
+        {!creditsOn && (
+          <div className="sm:col-span-2">
+            <DailyLimitField
+              value={limit}
+              onChange={value => {
+                setLimit(value)
+                clearError('limit')
+              }}
+              defaultLimit={defaultLimit}
+              error={errors.limit}
+            />
+          </div>
+        )}
       </div>
 
       </fieldset>

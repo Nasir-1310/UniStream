@@ -34,7 +34,7 @@ export function ActionMenu({
   items,
   disabled,
   trigger,
-  triggerClassName = 'btn-icon border-white/10',
+  triggerClassName = 'btn-icon',
 }: {
   /** Accessible name of the trigger, e.g. "More actions for Nasir". */
   label: string
@@ -160,25 +160,24 @@ export function ActionMenu({
             aria-label={label}
             onKeyDown={onMenuKeyDown}
             style={{ left: position.left, top: position.top, bottom: position.bottom, width: MENU_WIDTH }}
-            className="ui-menu fixed z-[55] max-h-[70vh] overflow-y-auto rounded-xl border border-white/10 bg-[#151829] p-1.5
-                       shadow-2xl shadow-black/60"
+            className="ui-menu fixed z-[55] max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-raised p-1.5 shadow-pop"
           >
             {items.map(item => {
               const Icon = item.icon
               return (
                 <div key={item.key}>
-                  {item.separated && <div className="my-1 h-px bg-white/[0.07]" role="separator" />}
+                  {item.separated && <div className="my-1 h-px bg-line" role="separator" />}
                   <button
                     type="button"
                     role="menuitem"
                     disabled={item.disabled}
                     onClick={() => select(item)}
-                    className={`w-full h-10 flex items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium outline-none
+                    className={`w-full h-10 flex items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none
                       transition-colors disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none
                       ${
                         item.tone === 'danger'
                           ? 'text-red-300 hover:bg-red-500/10 focus:bg-red-500/10'
-                          : 'text-slate-200 hover:bg-white/[0.07] focus:bg-white/[0.07]'
+                          : 'text-slate-200 hover:bg-slate-900 focus:bg-slate-900'
                       }`}
                   >
                     {Icon && <Icon className="w-4 h-4 flex-shrink-0 opacity-80" aria-hidden="true" />}

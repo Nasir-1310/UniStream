@@ -7,13 +7,13 @@
 // admin reads them under Admin → Feedback.
 
 import { useState, type FormEvent } from 'react'
-import { Bug, Lightbulb, MessageSquareHeart, Send } from 'lucide-react'
+import { Bug, Lightbulb, MessageSquare } from 'lucide-react'
 import { Alert, Field, Modal, Spinner, describedBy, useToast } from '@/components/ui'
 import { apiErrorMessage, sendFeedback, type FeedbackKind } from '@/lib/api'
 
 export interface FeedbackPrefill {
   kind?: FeedbackKind
-  /** The video link the problem happened with. */
+  /** The link the problem happened with. */
   url?: string
   /** Shown to the user and sent along: quality, platform, error text. */
   details?: string
@@ -26,9 +26,9 @@ export interface FeedbackDialogProps {
 }
 
 const KINDS: { id: FeedbackKind; label: string; hint: string; Icon: typeof Bug }[] = [
-  { id: 'problem', label: 'সমস্যা জানান', hint: 'ডাউনলোড ব্যর্থ হয়েছে বা কিছু কাজ করেনি।', Icon: Bug },
-  { id: 'feedback', label: 'মতামত', hint: 'কী ভালো লেগেছে বা কী আরও ভালো হতে পারে।', Icon: MessageSquareHeart },
-  { id: 'idea', label: 'আইডিয়া দিন', hint: 'যে ফিচার বা সাইট আমরা যোগ করতে পারি।', Icon: Lightbulb },
+  { id: 'problem', label: 'সমস্যা', hint: 'ডাউনলোড ব্যর্থ হয়েছে বা কিছু কাজ করেনি।', Icon: Bug },
+  { id: 'feedback', label: 'মতামত', hint: 'কী ভালো লেগেছে বা কী আরও ভালো হতে পারে।', Icon: MessageSquare },
+  { id: 'idea', label: 'আইডিয়া', hint: 'যে ফিচার বা সাইট আমরা যোগ করতে পারি।', Icon: Lightbulb },
 ]
 
 const PLACEHOLDERS: Record<FeedbackKind, string> = {
@@ -83,20 +83,15 @@ export function FeedbackDialog({ open, onClose, prefill }: FeedbackDialogProps) 
       onClose={onClose}
       dismissible={!sending}
       size="lg"
-      icon={
-        <span className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center">
-          <MessageSquareHeart className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-        </span>
-      }
       title="সমস্যা জানান বা মতামত দিন"
-      description="কী সমস্যা হয়েছে বা কীভাবে আরও ভালো করা যায় জানান। পরের সংস্করণে সমস্যা ঠিক করতে আমরা এগুলো কাজে লাগাই।"
+      description="আমরা প্রতিটি বার্তা পড়ি।"
       footer={
         <>
           <button type="button" onClick={onClose} disabled={sending} className="btn-secondary">
             বাতিল
           </button>
           <button type="submit" form="feedback-form" disabled={sending} className="btn-primary">
-            {sending ? <Spinner size="sm" label={null} /> : <Send className="w-4 h-4" aria-hidden="true" />}
+            {sending && <Spinner size="sm" label={null} />}
             {sending ? 'পাঠানো হচ্ছে…' : 'পাঠান'}
           </button>
         </>
@@ -104,7 +99,7 @@ export function FeedbackDialog({ open, onClose, prefill }: FeedbackDialogProps) 
     >
       <form id="feedback-form" onSubmit={onSubmit} noValidate className="space-y-4">
         <fieldset>
-          <legend className="text-[13px] font-medium text-slate-300 mb-1.5">কোন বিষয়ে?</legend>
+          <legend className="field-label">কোন বিষয়ে?</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {KINDS.map(({ id, label, hint, Icon }) => {
               const checked = kind === id
@@ -113,8 +108,8 @@ export function FeedbackDialog({ open, onClose, prefill }: FeedbackDialogProps) 
                   key={id}
                   className={`flex cursor-pointer flex-col gap-1 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                     checked
-                      ? 'border-indigo-400/60 bg-indigo-500/10'
-                      : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'
+                      ? 'border-indigo-400 bg-indigo-950'
+                      : 'border-slate-700 hover:border-slate-600'
                   }`}
                 >
                   <input
@@ -125,11 +120,11 @@ export function FeedbackDialog({ open, onClose, prefill }: FeedbackDialogProps) 
                     onChange={() => setKind(id)}
                     className="sr-only"
                   />
-                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white">
-                    <Icon className={`w-4 h-4 ${checked ? 'text-indigo-300' : 'text-slate-400'}`} aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white">
+                    <Icon className={`w-4 h-4 ${checked ? 'text-indigo-400' : 'text-slate-400'}`} aria-hidden="true" />
                     {label}
                   </span>
-                  <span className="text-[11px] leading-snug text-slate-400">{hint}</span>
+                  <span className="text-[13px] leading-snug text-slate-400">{hint}</span>
                 </label>
               )
             })}
@@ -158,7 +153,7 @@ export function FeedbackDialog({ open, onClose, prefill }: FeedbackDialogProps) 
           />
         </Field>
 
-        <Field htmlFor="feedback-url" label="ভিডিওর লিংক" optional hint="ডাউনলোডের সমস্যাটি খুঁজে বের করতে সাহায্য করে।">
+        <Field htmlFor="feedback-url" label="ভিডিও বা ছবির লিংক" optional hint="ডাউনলোডের সমস্যাটি খুঁজে বের করতে সাহায্য করে।">
           <input
             id="feedback-url"
             type="url"
@@ -172,9 +167,9 @@ export function FeedbackDialog({ open, onClose, prefill }: FeedbackDialogProps) 
         </Field>
 
         {details && (
-          <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5">
-            <p className="text-[12px] font-medium text-slate-300">স্বয়ংক্রিয়ভাবে যা পাঠানো হবে</p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-400 break-words">{details}</p>
+          <div className="rounded-xl bg-band px-3.5 py-2.5">
+            <p className="text-[13px] font-medium text-slate-100">স্বয়ংক্রিয়ভাবে যা পাঠানো হবে</p>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-slate-400 break-words">{details}</p>
           </div>
         )}
 

@@ -26,6 +26,7 @@ import yt_dlp
 from fastapi.testclient import TestClient
 
 import admin_account
+import credits
 import dependencies
 import email_service
 import main
@@ -60,8 +61,9 @@ def bearer(token):
     return {"Authorization": f"Bearer {token}"}
 
 
-def fake_youtube_dl(*, title="Lecture", content=b"fake-media", gate=None, started=None, error=None):
+def fake_youtube_dl(*, title="Lecture", content=b"fake-media", gate=None, started=None, error=None, duration=None):
     """A yt-dlp stand-in that "downloads" `content`, optionally after `gate`."""
+    info = {"title": title, "extractor_key": "Youtube", "duration": duration}
 
     class FakeYoutubeDL:
         sanitize_info = staticmethod(lambda info, remove_private_keys=False: dict(info))
@@ -87,16 +89,18 @@ def fake_youtube_dl(*, title="Lecture", content=b"fake-media", gate=None, starte
             for hook in self.options.get("progress_hooks", []):
                 hook({
                     "status": "downloading", "downloaded_bytes": len(content),
-                    "total_bytes": len(content), "speed": 1024, "eta": 0,
+                    "total_bytes": len(content), "speed": 1024, "eta": 0, "info_dict": info,
                 })
-                hook({"status": "finished", "filename": str(output)})
-            return {"title": title, "extractor_key": "Youtube"}
+                hook({"status": "finished", "filename": str(output), "info_dict": info})
+            return dict(info)
 
     return FakeYoutubeDL
 
 
 class ApiTestCase(unittest.TestCase):
     """Fresh SQLite database, fixed secrets and a recording mailer per test."""
+
+    credits_on = False
 
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -128,6 +132,7 @@ class ApiTestCase(unittest.TestCase):
             security.rate_limiter.reset,
             security.used_tickets.reset,
             dependencies.download_slots.reset,
+            credits.holds.reset,
             admin_account.forget_cached_state,
         ):
             reset()
@@ -152,6 +157,8 @@ class ApiTestCase(unittest.TestCase):
                 self.addCleanup(patcher.stop)
 
         self.addCleanup(self._drop_download_files)
+        # These tests cover the daily limits; test_credits.py covers credits.
+        storage.set_setting(credits.SETTING, json.dumps({"enabled": self.credits_on}))
         self.client = TestClient(main.app)
 
     @staticmethod
@@ -263,6 +270,7 @@ class HealthAndValidationTests(ApiTestCase):
         body = self.client.get("/").json()
         self.assertEqual(body["status"], "ok")
         self.assertIn("v2", body["service"])
+        self.assertIs(body["email"], True)
 
     def test_legacy_endpoints_are_gone(self):
         self.assertEqual(self.client.post("/check-access", json={"identifier": "x@y.com"}).status_code, 404)
@@ -411,7 +419,9 @@ class SignInTests(ApiTestCase):
         body = response.json()
         token = body["token"]
         self.assertEqual(
-            set(body["user"]), {"id", "name", "email", "phone", "status", "temp_password", "created_at", "usage"},
+            set(body["user"]),
+            {"id", "name", "email", "phone", "status", "temp_password", "created_at", "usage", "credits",
+             "total_downloads"},
         )
         self.assertTrue(body["user"]["temp_password"])
         self.assertNotIn("password_hash", response.text)
@@ -576,6 +586,22 @@ class PasswordResetTests(ApiTestCase):
         self.assertEqual([message["to"] for message in self.sent], ["rahim@example.com"])
         self.assertIn("Reset your", self.sent[0]["subject"])
 
+    def test_nothing_promises_an_email_while_email_is_off(self):
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "none"}):
+            self.assertIs(self.client.get("/").json()["email"], False)
+            self.assertIn("(WhatsApp)", self.register().json()["message"])
+            self.assertEqual(
+                self.login("rahim@example.com", "whatever1").json()["detail"],
+                "Your account is waiting for admin approval. You'll get your password on WhatsApp when it's approved.",
+            )
+            # The same answer for every address: it reveals nothing.
+            for email in ("rahim@example.com", "nobody@example.com"):
+                response = self.client.post("/auth/forgot-password", json={"email": email})
+                self.assertEqual(response.status_code, 409)
+                self.assertIn("WhatsApp", response.json()["detail"])
+        self.assertIn("by email", self.register(email="b@example.com", phone="01812345678").json()["message"])
+        self.assertEqual(self.sent, [])
+
     def test_reset_sets_the_password_signs_in_and_works_once(self):
         _user_id, token, password = self.active_user()
         self.client.post("/auth/forgot-password", json={"email": "Rahim@Example.com"})
@@ -714,7 +740,7 @@ class AdminUserTests(ApiTestCase):
                 "id", "identifier", "name", "email", "phone", "note", "status", "daily_limit",
                 "effective_limit", "used_today", "total_downloads", "has_password", "temp_password",
                 "approved_at", "credentials_sent_at", "last_login_at", "last_download_at",
-                "created_at", "updated_at",
+                "created_at", "updated_at", "credits", "credits_used", "taka_paid",
             },
         )
         self.assertEqual((user["status"], user["daily_limit"], user["effective_limit"]), ("approved", 6, 6))
@@ -1330,7 +1356,8 @@ class AdminLogTests(ApiTestCase):
         self.assertEqual([item["id"] for item in page["items"]], [late_oct_1])
         self.assertEqual(
             set(page["items"][0]),
-            {"id", "user_id", "identifier", "url", "title", "platform", "quality", "file_size", "created_at"},
+            {"id", "user_id", "identifier", "url", "title", "platform", "quality", "file_size", "credits",
+             "created_at"},
         )
 
         bad = self.admin("GET", "/admin/logs", params={"date_from": "02/10/2026"})

@@ -2,8 +2,8 @@
 //
 // The UniStream Downloader logo. The mark is a white "U" with a mint arrow
 // dropping into it, on a green tile: the same artwork as public/favicon.svg
-// and the app icons in public/icons. The lockup adds the stacked wordmark
-// used in the navbar and footer.
+// and the app icons in public/icons. The lockup adds the name, for the navbar
+// and footer.
 
 import { useId } from 'react'
 
@@ -49,8 +49,8 @@ export function BrandMark({ className = 'w-8 h-8' }: { className?: string }) {
 }
 
 /**
- * Mark + "UniStream / DOWNLOADER" wordmark. `hideWordmarkBelow360` keeps the
- * smallest phones' navbar uncluttered (the link keeps its accessible name).
+ * Mark + "UniStream". `hideWordmarkBelow360` keeps the smallest phones'
+ * navbar uncluttered (the link keeps its accessible name).
  */
 export function BrandLockup({
   size = 'md',
@@ -62,17 +62,13 @@ export function BrandLockup({
   const small = size === 'sm'
   return (
     <span className="flex items-center gap-2.5">
-      <BrandMark className={`${small ? 'w-8 h-8' : 'w-9 h-9'} flex-shrink-0 drop-shadow-sm`} />
+      <BrandMark className={`${small ? 'h-7 w-7' : 'h-8 w-8'} flex-shrink-0`} />
       <span
-        className={`flex flex-col leading-none ${hideWordmarkBelow360 ? 'max-[359px]:sr-only' : ''}`}
-        style={{ fontFamily: 'var(--font-display)' }}
+        className={`${small ? 'text-base' : 'text-lg'} font-semibold leading-none text-white ${
+          hideWordmarkBelow360 ? 'max-[359px]:sr-only' : ''
+        }`}
       >
-        <span className={`${small ? 'text-[15px]' : 'text-[16px]'} font-bold text-white`} style={{ letterSpacing: '-0.01em' }}>
-          UniStream
-        </span>
-        <span className="brand-tracking mt-[3px] text-[9.5px] font-semibold uppercase tracking-[0.26em] text-indigo-600">
-          Downloader
-        </span>
+        UniStream
       </span>
     </span>
   )

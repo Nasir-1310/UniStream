@@ -5,19 +5,19 @@ import type { UserStatus } from '@/lib/api'
 
 export type BadgeTone = 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'danger'
 
-const TONES: Record<BadgeTone, { badge: string; dot: string }> = {
-  neutral: { badge: 'bg-white/[0.06] text-slate-300 border-white/10', dot: 'bg-slate-400' },
-  brand: { badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30', dot: 'bg-indigo-400' },
-  info: { badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30', dot: 'bg-sky-400' },
-  success: { badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', dot: 'bg-emerald-400' },
-  warning: { badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', dot: 'bg-amber-400' },
-  danger: { badge: 'bg-red-500/15 text-red-300 border-red-500/30', dot: 'bg-red-400' },
+const TONES: Record<BadgeTone, { text: string; fill: string; dot: string }> = {
+  neutral: { text: 'text-slate-300', fill: 'bg-slate-900', dot: 'bg-slate-600' },
+  brand: { text: 'text-indigo-400', fill: 'bg-indigo-900', dot: 'bg-indigo-400' },
+  info: { text: 'text-sky-300', fill: 'bg-sky-500/10', dot: 'bg-sky-500' },
+  success: { text: 'text-indigo-400', fill: 'bg-indigo-900', dot: 'bg-indigo-400' },
+  warning: { text: 'text-amber-300', fill: 'bg-amber-500/10', dot: 'bg-amber-500' },
+  danger: { text: 'text-red-300', fill: 'bg-red-500/10', dot: 'bg-red-500' },
 }
 
 export interface BadgeProps {
   tone?: BadgeTone
   size?: 'sm' | 'md'
-  /** Small colored dot before the text. */
+  /** A coloured dot and plain text instead of a filled label. */
   dot?: boolean
   icon?: ReactNode
   className?: string
@@ -25,16 +25,18 @@ export interface BadgeProps {
   children: ReactNode
 }
 
-/** Small pill for statuses, counts and labels. */
+/** Small label for statuses, counts and tags. */
 export function Badge({ tone = 'neutral', size = 'sm', dot, icon, className = '', title, children }: BadgeProps) {
   const t = TONES[tone]
-  const sizing = size === 'sm' ? 'text-[11px] px-2 py-0.5 gap-1' : 'text-xs px-2.5 py-1 gap-1.5'
+  const text = size === 'sm' ? 'text-xs' : 'text-sm'
   return (
     <span
       title={title}
-      className={`inline-flex items-center whitespace-nowrap rounded-full border font-semibold leading-tight ${sizing} ${t.badge} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap font-medium leading-tight ${text} ${
+        dot ? 'gap-1.5 text-slate-200' : `gap-1 rounded-md px-1.5 py-0.5 ${t.fill} ${t.text}`
+      } ${className}`}
     >
-      {dot && <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${t.dot}`} aria-hidden="true" />}
+      {dot && <span className={`h-2 w-2 flex-shrink-0 rounded-full ${t.dot}`} aria-hidden="true" />}
       {icon}
       {children}
     </span>
@@ -60,15 +62,14 @@ export function StatusBadge({ status, size = 'sm', label }: { status: UserStatus
 interface PlatformStyle {
   label: string
   Icon: LucideIcon
-  /** Text color for the icon/label. */
+  /** The site's own colour, for the icon. */
   color: string
-  badge: string
 }
 
 const PLATFORM_STYLES: Record<string, PlatformStyle> = {
-  youtube: { label: 'YouTube', Icon: Youtube, color: 'text-red-400', badge: 'bg-red-500/10 border-red-500/25 text-red-300' },
-  facebook: { label: 'Facebook', Icon: Facebook, color: 'text-blue-400', badge: 'bg-blue-500/10 border-blue-500/25 text-blue-300' },
-  instagram: { label: 'Instagram', Icon: Instagram, color: 'text-pink-400', badge: 'bg-pink-500/10 border-pink-500/25 text-pink-300' },
+  youtube: { label: 'YouTube', Icon: Youtube, color: 'text-[#e02f2f]' },
+  facebook: { label: 'Facebook', Icon: Facebook, color: 'text-[#1668d9]' },
+  instagram: { label: 'Instagram', Icon: Instagram, color: 'text-[#c42f72]' },
 }
 
 /** Style for a platform key or label ("youtube" / "YouTube"); undefined for others. */
@@ -84,18 +85,13 @@ export function PlatformIcon({ platform, className = 'w-3.5 h-3.5' }: { platform
   return <Icon className={`${className} ${style.color} flex-shrink-0`} aria-hidden="true" />
 }
 
-/** Icon + name pill for YouTube / Facebook / Instagram (neutral pill for anything else). */
+/** Icon and name of YouTube / Facebook / Instagram (just the name for anything else). */
 export function PlatformBadge({ platform, size = 'sm' }: { platform: string | null | undefined; size?: 'sm' | 'md' }) {
   const style = platformStyle(platform)
-  const sizing = size === 'sm' ? 'text-[11px] px-2 py-0.5 gap-1' : 'text-xs px-2.5 py-1 gap-1.5'
-  if (!style) {
-    return <Badge size={size}>{platform || 'Unknown'}</Badge>
-  }
-  const { Icon } = style
   return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full border font-semibold ${sizing} ${style.badge}`}>
-      <Icon className={size === 'sm' ? 'w-3 h-3' : 'w-3.5 h-3.5'} aria-hidden="true" />
-      {style.label}
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${size === 'sm' ? 'text-xs' : 'text-sm'} text-slate-300`}>
+      <PlatformIcon platform={platform} className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+      {style?.label ?? (platform || 'Unknown')}
     </span>
   )
 }

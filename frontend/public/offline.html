@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fbf6ec">
+<meta name="theme-color" content="#ffffff">
 <title>অফলাইন · UniStream Downloader</title>
 <style>
   /* Shown by sw.js when the installed app opens without internet: no
@@ -13,26 +13,20 @@
   html, body { margin: 0; height: 100%; }
   body {
     display: flex; align-items: center; justify-content: center; padding: 24px;
-    background-color: #fbf6ec;
-    background-image: radial-gradient(rgb(122 92 46 / 0.13) 1px, transparent 1px);
-    background-size: 22px 22px;
-    color: #4a4236;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
+    background: #fff; color: #4b5551;
+    font-family: 'IBM Plex Sans', 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
   }
-  main {
-    width: 100%; max-width: 380px; text-align: center;
-    background: #fffcf5; border: 1px solid rgb(122 92 46 / 0.16); border-radius: 20px;
-    padding: 32px 24px; box-shadow: 0 8px 24px -12px rgb(60 40 10 / 0.12);
-  }
-  svg { width: 64px; height: 64px; display: block; margin: 0 auto 18px; }
-  h1 { margin: 0; font-size: 21px; line-height: 1.35; color: #1c2a22; }
-  p { margin: 8px 0 0; font-size: 15px; line-height: 1.6; }
+  main { width: 100%; max-width: 360px; }
+  svg { width: 44px; height: 44px; display: block; margin: 0 0 20px; }
+  h1 { margin: 0; font-size: 22px; line-height: 1.35; font-weight: 600; color: #101613; }
+  p { margin: 8px 0 0; font-size: 16px; line-height: 1.6; }
   button {
-    margin-top: 22px; width: 100%; min-height: 46px; border: 0; border-radius: 12px;
-    background: #0b6b4b; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    margin-top: 24px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 6px;
+    background: #0a7a52; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   }
-  button:hover { background: #08573d; }
-  small { display: block; margin-top: 14px; font-size: 13px; color: #7d6f5a; }
+  button:hover { background: #086643; }
+  button:focus-visible { outline: 2px solid #0a7a52; outline-offset: 2px; }
+  small { display: block; margin-top: 14px; font-size: 14px; color: #5f6964; }
 </style>
 </head>
 <body>
@@ -48,7 +42,7 @@
     <path d="M218 242h76l-38 50z" fill="url(#o-arrow)" stroke="url(#o-arrow)" stroke-width="12" stroke-linejoin="round"/>
   </svg>
   <h1>আপনি অফলাইনে আছেন</h1>
-  <p>ভিডিও আনতে আর ডাউনলোড করতে ইন্টারনেট লাগে। Wi-Fi বা মোবাইল ডেটা চালু করে আবার চেষ্টা করুন।</p>
+  <p>ভিডিও বা ছবি আনতে আর ডাউনলোড করতে ইন্টারনেট লাগে। Wi-Fi বা মোবাইল ডেটা চালু করে আবার চেষ্টা করুন।</p>
   <button type="button" id="retry">আবার চেষ্টা করুন</button>
   <small>সংযোগ ফিরলে পেজটি নিজে থেকেই খুলবে।</small>
 </main>

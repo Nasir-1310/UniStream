@@ -2,11 +2,12 @@
 // components/admin/SystemSection.tsx
 //
 // Server health: which database is live and reachable, the database
-// upgrade, the download tools, and the YouTube resolution check (which
-// YouTube clients list which resolutions from this server's IP).
+// upgrade, the download tools, and the download check (which YouTube clients
+// list which resolutions, and what Facebook and Instagram give this server's
+// IP: a video's resolutions or a post's photos).
 
 import { useState, type FormEvent } from 'react'
-import { Activity, Clapperboard, Database, HardDrive, Play, RefreshCw } from 'lucide-react'
+import { Play, RefreshCw } from 'lucide-react'
 import { Alert, Badge, Spinner } from '@/components/ui'
 import { adminGetStorage, adminYoutubeCheck, apiErrorMessage, type StorageHealth, type YoutubeCheckResult } from '@/lib/api'
 import { EMPTY, formatDate, formatNumber } from '@/lib/format'
@@ -20,6 +21,8 @@ export function SystemSection() {
   const { revisions } = useAdmin()
   const query = useAdminQuery(`storage|${revisions.system}|${revisions.users}|${revisions.logs}`, adminGetStorage)
   const storage = query.data
+  // The server's own database file upgrades itself; only Supabase needs the SQL script.
+  const upgradable = query.error || (storage && !(storage.active_backend === 'sqlite' && storage.persistent))
 
   return (
     <section aria-labelledby="admin-h-system">
@@ -55,9 +58,11 @@ export function SystemSection() {
             </>
           )
         )}
-        <Card title="Database upgrade" description="One-time setup for accounts, daily limits and download history" icon={Database} className="xl:col-span-2">
-          <MigrationPanel compact />
-        </Card>
+        {upgradable && (
+          <Card title="Database upgrade" description="One-time setup for accounts, daily limits and download history" className="xl:col-span-2">
+            <MigrationPanel compact />
+          </Card>
+        )}
         <YoutubeCheckCard storage={storage} />
       </div>
     </section>
@@ -77,7 +82,6 @@ function StorageCard({ storage }: { storage: StorageHealth }) {
     <Card
       title="Database"
       description={supabase ? 'Supabase (Postgres)' : 'SQLite file on the server'}
-      icon={HardDrive}
       actions={
         <Badge tone={healthy ? 'success' : storage.reachable ? 'warning' : 'danger'} dot>
           {healthy ? 'Healthy' : storage.reachable ? 'Not persistent' : 'Unreachable'}
@@ -91,7 +95,8 @@ function StorageCard({ storage }: { storage: StorageHealth }) {
       )}
       {storage.reachable && !storage.persistent && (
         <Alert tone="warning" className="mb-4" title="Local development storage">
-          SQLite is active. Accounts and download history can disappear on redeploy, so set up Supabase before launch.
+          The SQLite file is in the app’s own folder. Accounts, credits and download history can disappear on redeploy, so set{' '}
+          <code className="text-slate-100">LOCAL_DB_PATH</code> to a permanent disk, or set up Supabase, before launch.
         </Alert>
       )}
       {storage.configuration_warning && (
@@ -116,7 +121,7 @@ function StorageCard({ storage }: { storage: StorageHealth }) {
         ]}
       />
       {storage.reachable && storage.last_remote_error && (
-        <p className="mt-3 text-xs text-slate-500 break-words">Last error: {storage.last_remote_error}</p>
+        <p className="mt-3 text-xs text-slate-400 break-words">Last error: {storage.last_remote_error}</p>
       )}
     </Card>
   )
@@ -135,8 +140,8 @@ const AUTH_LABELS: Record<string, string> = {
 function ToolsCard({ storage }: { storage: StorageHealth }) {
   const auth = storage.youtube_auth ?? 'unknown'
   return (
-    <Card title="Download tools" description="What every download depends on" icon={Clapperboard}>
-      <ul className="divide-y divide-white/[0.05] -mt-2">
+    <Card title="Download tools" description="What every download depends on">
+      <ul className="divide-y divide-line -mt-2">
         <CheckRow ok={Boolean(storage.yt_dlp_version)} label={`yt-dlp ${storage.yt_dlp_version ?? 'unknown'}`} detail="Keep it current: platforms change often." />
         <CheckRow
           ok={Boolean(storage.ffmpeg_location)}
@@ -182,6 +187,20 @@ interface ClientReport {
   video_only_streams?: number
   error?: string
   notes?: string[]
+  // A Facebook post or album:
+  photos?: number
+  videos?: number
+  /** How many the post says it has, when Facebook tells. */
+  expected?: number | null
+  /** Why the search ended: "complete", "limit", "missing"… */
+  ended?: string
+  message_shown_to_users?: string
+}
+
+/** e.g. "16 photos · 1 video", for a Facebook post. */
+function postSummary({ photos = 0, videos = 0 }: ClientReport): string {
+  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+  return videos ? `${count(photos, 'photo')} · ${count(videos, 'video')}` : count(photos, 'photo')
 }
 
 function asReports(clients: unknown): [string, Record<string, ClientReport> | string][] {
@@ -228,11 +247,10 @@ function YoutubeCheckCard({ storage }: { storage: StorageHealth | undefined }) {
     <Card
       title="Download check"
       description="What YouTube, Facebook and Instagram give this server for a link"
-      icon={Activity}
       className="xl:col-span-2"
     >
       {storage && (
-        <p className="mb-4 text-xs text-slate-500 break-words">
+        <p className="mb-4 text-xs text-slate-400 break-words">
           Sign-in: <span className="text-slate-300">{AUTH_LABELS[storage.youtube_auth ?? ''] ?? storage.youtube_auth ?? '?'}</span> · Proxy:{' '}
           <span className="text-slate-300">{storage.youtube_proxy ?? '?'}</span> · JS runtime:{' '}
           <span className="text-slate-300">{storage.js_runtime || 'missing'}</span> · yt-dlp{' '}
@@ -243,7 +261,7 @@ function YoutubeCheckCard({ storage }: { storage: StorageHealth | undefined }) {
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2 sm:flex-row sm:items-start">
         <div className="flex-1">
           <label htmlFor="yt-check-url" className="sr-only">
-            Video link to test (optional)
+            Link to test (optional)
           </label>
           <input
             id="yt-check-url"
@@ -255,7 +273,7 @@ function YoutubeCheckCard({ storage }: { storage: StorageHealth | undefined }) {
               setUrl(e.target.value)
               setUrlError(null)
             }}
-            placeholder="YouTube, Facebook or Instagram link (optional — a YouTube test video is used)"
+            placeholder="YouTube, Facebook or Instagram link (optional: a YouTube test video is used)"
             aria-invalid={urlError ? true : undefined}
             aria-describedby={urlError ? 'yt-check-url-error' : undefined}
             className="input-field py-2.5"
@@ -271,7 +289,7 @@ function YoutubeCheckCard({ storage }: { storage: StorageHealth | undefined }) {
           {running !== null ? `Checking… ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}` : 'Run check'}
         </button>
       </form>
-      <p className="mt-2 text-xs text-slate-500" aria-live="polite">
+      <p className="mt-2 text-xs text-slate-400" aria-live="polite">
         {running !== null
           ? 'A YouTube link checks each client separately (1–3 minutes, keep this tab open); Facebook and Instagram take seconds.'
           : 'YouTube: 1–3 minutes. Facebook and Instagram: a few seconds.'}
@@ -285,7 +303,7 @@ function YoutubeCheckCard({ storage }: { storage: StorageHealth | undefined }) {
 
       {result && (
         <div className="mt-4 space-y-4">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-400">
             Commit <span className="font-mono text-slate-300">{String(result.commit ?? '?')}</span> · yt-dlp{' '}
             <span className="text-slate-300">{String(result.yt_dlp_version ?? '?')}</span>
           </p>
@@ -293,18 +311,22 @@ function YoutubeCheckCard({ storage }: { storage: StorageHealth | undefined }) {
             <div key={mode}>
               <h3 className="text-[13px] font-semibold text-white capitalize mb-2">{mode.replace(/_/g, ' ')}</h3>
               {typeof clients === 'string' ? (
-                <p className="text-xs text-slate-500">{clients}</p>
+                <p className="text-xs text-slate-400">{clients}</p>
               ) : (
-                <ul className="divide-y divide-white/[0.05] rounded-xl border border-white/[0.07]">
+                <ul className="divide-y divide-line rounded-xl border border-line">
                   {Object.entries(clients).map(([client, report]) => {
                     const heights = report.heights ?? []
                     const best = heights.length ? Math.max(...heights) : 0
+                    const isPost = report.photos !== undefined
+                    const missing = isPost && report.ended !== 'complete'
                     return (
                       <li key={client} className="px-3.5 py-2.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-[12px] text-slate-200">{client}</span>
                           {report.error ? (
                             <Badge tone="danger">Error</Badge>
+                          ) : isPost ? (
+                            <Badge tone={missing ? 'warning' : 'success'}>{postSummary(report)}</Badge>
                           ) : (
                             <Badge tone={best >= 1080 ? 'success' : best >= 720 ? 'info' : best > 0 ? 'warning' : 'neutral'}>
                               {best ? `up to ${best}p` : 'no video formats'}
@@ -314,10 +336,21 @@ function YoutubeCheckCard({ storage }: { storage: StorageHealth | undefined }) {
                         {heights.length > 0 && (
                           <p className="mt-1 text-xs text-slate-400 break-words">
                             {heights.map(h => `${h}p`).join(' · ')}
-                            {report.protocols?.length ? <span className="text-slate-500"> — {report.protocols.join(', ')}</span> : null}
+                            {report.protocols?.length ? <span className="text-slate-400"> ({report.protocols.join(', ')})</span> : null}
                           </p>
                         )}
-                        {report.error && <p className="mt-1 text-xs text-red-300/90 break-words">{report.error}</p>}
+                        {missing && (
+                          <p className="mt-1 text-xs text-slate-400 break-words">
+                            Not everything: {report.ended ?? 'unknown reason'}
+                            {report.expected ? ` (the post has ${report.expected})` : ''}
+                          </p>
+                        )}
+                        {report.error && (
+                          <p className="mt-1 text-xs text-red-300 break-words">
+                            {report.error}
+                            {report.message_shown_to_users ? `: ${report.message_shown_to_users}` : ''}
+                          </p>
+                        )}
                       </li>
                     )
                   })}
@@ -325,9 +358,9 @@ function YoutubeCheckCard({ storage }: { storage: StorageHealth | undefined }) {
               )}
             </div>
           ))}
-          <details className="rounded-xl border border-white/[0.07] bg-[#0b0d17]">
+          <details className="rounded-xl border border-line">
             <summary className="cursor-pointer select-none px-3.5 py-2.5 text-[13px] text-slate-300 hover:text-white">Raw report (JSON)</summary>
-            <pre className="max-h-96 overflow-auto border-t border-white/[0.06] p-3.5 text-[11px] leading-relaxed text-slate-300 whitespace-pre-wrap break-all">
+            <pre className="max-h-96 overflow-auto border-t border-line bg-band p-3.5 text-[11px] leading-relaxed text-slate-300 whitespace-pre-wrap break-all">
               {JSON.stringify(result, null, 2)}
             </pre>
           </details>

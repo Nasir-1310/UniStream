@@ -7,7 +7,7 @@
 // one chance to copy it (or the ready-made message) and share it by hand.
 
 import { useSyncExternalStore } from 'react'
-import { KeyRound, MailCheck, MailWarning } from 'lucide-react'
+import { MailCheck, MailWarning } from 'lucide-react'
 import { Alert, Modal } from '@/components/ui'
 import { formatPhone } from '@/lib/format'
 import { WhatsAppIcon } from '@/components/ContactCard'
@@ -69,17 +69,8 @@ export function CredentialsModal({
       title={manual.length ? (single ? 'Share this password' : `Share ${manual.length} passwords`) : 'Passwords emailed'}
       description={
         manual.length
-          ? 'Not emailed (no email address, or sending failed): send it on WhatsApp, or copy it. It is shown only once — if you lose it, send a new password.'
+          ? 'Not emailed (no email address, or sending failed): send it on WhatsApp, or copy it. It is shown only once: if you lose it, send a new password.'
           : undefined
-      }
-      icon={
-        <div
-          className={`w-10 h-10 rounded-xl border flex items-center justify-center ${
-            manual.length ? 'bg-amber-500/10 border-amber-500/25 text-amber-300' : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-          }`}
-        >
-          <KeyRound className="w-5 h-5" aria-hidden="true" />
-        </div>
       }
       footer={
         <button type="button" onClick={onClose} className="btn-primary" data-autofocus={manual.length ? undefined : true}>
@@ -89,7 +80,7 @@ export function CredentialsModal({
     >
       <div className="space-y-3">
         {manual.map(entry => (
-          <div key={entry.user.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 sm:p-4">
+          <div key={entry.user.id} className="rounded-2xl border border-line p-3.5 sm:p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white truncate">{userLabel(entry.user)}</p>
@@ -106,7 +97,7 @@ export function CredentialsModal({
             )}
             <div className="mt-3 flex flex-col gap-2 min-[440px]:flex-row min-[440px]:items-stretch">
               <output
-                className="flex-1 min-w-0 rounded-lg border border-indigo-500/30 bg-[#0d0f1a] px-3.5 py-2.5 font-mono text-base sm:text-lg
+                className="flex-1 min-w-0 rounded-lg bg-band px-3.5 py-2.5 font-mono text-base sm:text-lg
                            tracking-wider text-white select-all break-all"
                 aria-label={`Temporary password for ${userLabel(entry.user)}`}
               >
@@ -130,7 +121,7 @@ export function CredentialsModal({
                 text={credentialsMessage(entry, origin)}
                 label="Copy message"
                 copiedLabel="Message copied"
-                className="btn-ghost btn-sm px-2 text-indigo-300 hover:text-indigo-200"
+                className="btn-ghost"
               />
             </div>
           </div>
@@ -141,10 +132,10 @@ export function CredentialsModal({
             <ul className="mt-1 space-y-1">
               {emailed.map(entry => (
                 <li key={entry.user.id} className="flex items-start gap-2 break-all">
-                  <MailCheck className="w-3.5 h-3.5 mt-1 flex-shrink-0 text-emerald-400" aria-hidden="true" />
+                  <MailCheck className="w-3.5 h-3.5 mt-1 flex-shrink-0 text-indigo-400" aria-hidden="true" />
                   <span>
                     {userLabel(entry.user)}
-                    {entry.user.email && entry.user.name ? <span className="text-slate-400"> — {entry.user.email}</span> : null}
+                    {entry.user.email && entry.user.name ? <span className="text-slate-400"> ({entry.user.email})</span> : null}
                   </span>
                 </li>
               ))}

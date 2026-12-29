@@ -49,8 +49,8 @@ SUPABASE_CONFIGURED = (
 )
 VALID_STATUSES = frozenset({"approved", "pending", "blocked"})
 
-# The committed database is used only when Supabase is not configured. On a
-# read-only checkout, a writable copy is created in the process temp folder.
+# The local database, used only when Supabase is not configured. In a
+# read-only folder, a writable copy is created in the process temp folder.
 SEED_DB_PATH = backend_dir / "unistream_local.sqlite3"
 
 # Deploys with rootDir=backend (Render) cannot see the repository root, so the
@@ -82,19 +82,20 @@ USER_FIELDS = (
     "password_hash", "temp_password", "daily_limit", "downloads_today",
     "usage_date", "total_downloads", "approved_at", "credentials_sent_at",
     "last_login_at", "last_download_at", "created_at", "updated_at",
+    "credits", "credits_used", "taka_paid", "welcome_credits_at",
 )
 LOG_FIELDS = (
     "id", "user_id", "identifier", "url", "title", "platform", "quality",
-    "file_size", "created_at",
+    "file_size", "credits", "created_at",
 )
 _V1_USER_FIELDS = ("id", "identifier", "status", "name", "note", "created_at")
 _USER_V2_COLUMNS = tuple(f for f in USER_FIELDS if f not in _V1_USER_FIELDS)
-_LOG_V2_COLUMNS = ("user_id", "quality", "file_size")
+_LOG_V2_COLUMNS = ("user_id", "quality", "file_size", "credits")
 _USER_SELECT = ",".join(USER_FIELDS)
 _LOG_SELECT = ",".join(LOG_FIELDS)
 _USER_TIMESTAMP_FIELDS = (
     "approved_at", "credentials_sent_at", "last_login_at", "last_download_at",
-    "created_at", "updated_at",
+    "created_at", "updated_at", "welcome_credits_at",
 )
 
 UPDATABLE_USER_FIELDS = frozenset({
@@ -104,7 +105,7 @@ UPDATABLE_USER_FIELDS = frozenset({
 })
 USER_SORTS = frozenset({
     "created_at", "name", "last_login_at", "last_download_at",
-    "total_downloads", "status",
+    "total_downloads", "status", "credits", "credits_used", "taka_paid",
 })
 _USER_SEARCH_COLUMNS = ("name", "email", "phone", "identifier", "note")
 _LOG_SEARCH_COLUMNS = ("identifier", "title", "url")
@@ -149,7 +150,7 @@ def _dir_is_writable(directory: Path) -> bool:
 
 
 def _resolve_db_path() -> Path:
-    override = os.getenv("LOCAL_DB_PATH")
+    override = os.getenv("LOCAL_DB_PATH", "").strip()
     if override:
         return Path(override)
 
@@ -166,6 +167,9 @@ def _resolve_db_path() -> Path:
 
 
 LOCAL_DB_PATH = _resolve_db_path()
+# LOCAL_DB_PATH was set: the file is on a disk meant to keep it (deploy/vm), so
+# it outlives the app, and no other file may take its place.
+LOCAL_DB_CHOSEN = bool(os.getenv("LOCAL_DB_PATH", "").strip())
 
 _local_lock = threading.RLock()
 _local_conn: sqlite3.Connection | None = None
@@ -284,7 +288,8 @@ def _user_from_row(row: Any) -> dict | None:
     user["temp_password"] = bool(user["temp_password"])
     user["daily_limit"] = _int_or_none(user["daily_limit"])
     user["downloads_today"] = _int_or_none(user["downloads_today"]) or 0
-    user["total_downloads"] = _int_or_none(user["total_downloads"]) or 0
+    for field in ("total_downloads", "credits", "credits_used", "taka_paid"):
+        user[field] = _int_or_none(user[field]) or 0
     user["usage_date"] = _date_text(user["usage_date"])
     for field in _USER_TIMESTAMP_FIELDS:
         user[field] = _iso(user[field])
@@ -303,6 +308,7 @@ def _log_from_row(row: Any) -> dict:
         "platform": data.get("platform") or "",
         "quality": data.get("quality") or None,
         "file_size": _int_or_none(data.get("file_size")),
+        "credits": _int_or_none(data.get("credits")),
         "created_at": _iso(data.get("created_at")),
     }
 
@@ -777,6 +783,22 @@ def _probe_remote_schema(client: Client) -> list[str]:
         {"p_since": "9999-01-01T00:00:00+00:00", "p_tz": "UTC"},
     ).execute()):
         missing.append("download_stats()")
+
+    for table, columns in (
+        ("credit_entries", "id,user_id,kind,amount,balance,note,ref,created_at"),
+        ("topups", "id,user_id,identifier,taka,credits,sender,trx_id,status,note,created_at,decided_at"),
+    ):
+        if not probe(lambda: client.table(table).select(columns).limit(1).execute()):
+            missing.append(table)
+    nobody = "00000000-0000-0000-0000-000000000000"
+    for function, arguments in (
+        ("move_credits", {"p_user_id": nobody, "p_amount": 0, "p_kind": "adjust", "p_ref": None, "p_note": ""}),
+        ("decide_topup", {"p_id": nobody, "p_approve": False, "p_taka": None, "p_credits": None, "p_note": ""}),
+        ("credit_totals", {}),
+        ("credit_stats", {"p_since": "9999-01-01T00:00:00+00:00", "p_tz": "UTC"}),
+    ):
+        if not probe(lambda: client.rpc(function, arguments).execute()):
+            missing.append(f"{function}()")
     return missing
 
 
@@ -811,7 +833,11 @@ _LOCAL_TABLES = (
         last_login_at TEXT,
         last_download_at TEXT,
         created_at TEXT,
-        updated_at TEXT
+        updated_at TEXT,
+        credits INTEGER NOT NULL DEFAULT 0,
+        credits_used INTEGER NOT NULL DEFAULT 0,
+        taka_paid INTEGER NOT NULL DEFAULT 0,
+        welcome_credits_at TEXT
     )
     """,
     """
@@ -824,6 +850,7 @@ _LOCAL_TABLES = (
         platform TEXT,
         quality TEXT,
         file_size INTEGER,
+        credits INTEGER,
         created_at TEXT
     )
     """,
@@ -847,6 +874,33 @@ _LOCAL_TABLES = (
         created_at TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS credit_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('welcome', 'topup', 'download', 'refund', 'adjust')),
+        amount INTEGER NOT NULL,
+        balance INTEGER NOT NULL,
+        note TEXT,
+        ref TEXT,
+        created_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS topups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        identifier TEXT NOT NULL DEFAULT '',
+        taka INTEGER NOT NULL,
+        credits INTEGER NOT NULL,
+        sender TEXT NOT NULL,
+        trx_id TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+        note TEXT,
+        created_at TEXT NOT NULL,
+        decided_at TEXT
+    )
+    """,
 )
 
 # Columns that v1 local databases may lack; ALTER TABLE adds them in place.
@@ -868,6 +922,10 @@ _LOCAL_COLUMNS = {
         ("last_download_at", "TEXT"),
         ("created_at", "TEXT"),
         ("updated_at", "TEXT"),
+        ("credits", "INTEGER NOT NULL DEFAULT 0"),
+        ("credits_used", "INTEGER NOT NULL DEFAULT 0"),
+        ("taka_paid", "INTEGER NOT NULL DEFAULT 0"),
+        ("welcome_credits_at", "TEXT"),
     ),
     "download_logs": (
         ("user_id", "INTEGER"),
@@ -875,6 +933,7 @@ _LOCAL_COLUMNS = {
         ("platform", "TEXT"),
         ("quality", "TEXT"),
         ("file_size", "INTEGER"),
+        ("credits", "INTEGER"),
         ("created_at", "TEXT"),
     ),
 }
@@ -884,6 +943,10 @@ _LOCAL_INDEXES = (
     "CREATE INDEX IF NOT EXISTS idx_logs_created ON download_logs (created_at)",
     "CREATE INDEX IF NOT EXISTS idx_logs_user ON download_logs (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_logs_platform ON download_logs (platform)",
+    "CREATE INDEX IF NOT EXISTS idx_credit_entries_user ON credit_entries (user_id, id)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS credit_entries_ref_key ON credit_entries (kind, ref)",
+    "CREATE INDEX IF NOT EXISTS idx_topups_user ON topups (user_id)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS topups_trx_key ON topups (trx_id) WHERE status <> 'rejected'",
 )
 _LOCAL_UNIQUE_INDEXES = (
     "CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (email)",
@@ -1035,6 +1098,11 @@ def _get_local_conn() -> sqlite3.Connection:
             _local_db_error = None
         except Exception as exc:
             _local_db_error = f"{type(exc).__name__}: {exc}"
+            if LOCAL_DB_CHOSEN:
+                # An empty database elsewhere would hide every account and lose
+                # what people pay meanwhile.
+                logger.error("Cannot open the database %s: %s", LOCAL_DB_PATH, _local_db_error)
+                raise StorageUnavailableError("The database could not be opened.") from exc
             fallback = Path(tempfile.gettempdir()) / "unistream_fallback.sqlite3"
             if fallback == LOCAL_DB_PATH:
                 raise
@@ -1394,6 +1462,8 @@ def delete_user(user_id: str) -> bool:
         return False
     with _local_transaction() as conn:
         conn.execute("UPDATE download_logs SET user_id = NULL WHERE user_id = ?", (local_id,))
+        conn.execute("UPDATE topups SET user_id = NULL WHERE user_id = ?", (local_id,))
+        conn.execute("DELETE FROM credit_entries WHERE user_id = ?", (local_id,))
         cursor = conn.execute("DELETE FROM users WHERE id = ?", (local_id,))
         return cursor.rowcount > 0
 
@@ -1617,8 +1687,9 @@ def add_download_log(
     platform: str = "",
     quality: str | None = None,
     file_size: int | None = None,
+    credits: int | None = None,
 ) -> None:
-    """Record one completed download in the audit log."""
+    """Record one completed download, and what it cost, in the audit log."""
     size = _int_or_none(file_size)
     record = {
         "identifier": identifier or "",
@@ -1627,6 +1698,7 @@ def add_download_log(
         "platform": platform or "",
         "quality": _clean_text(quality),
         "file_size": size if size is not None and size >= 0 else None,
+        "credits": _int_or_none(credits),
     }
 
     if SUPABASE_CONFIGURED:
@@ -1651,13 +1723,13 @@ def add_download_log(
         conn.execute(
             """
             INSERT INTO download_logs (
-                user_id, identifier, url, title, platform, quality, file_size, created_at
-            ) VALUES ((SELECT id FROM users WHERE id = ?), ?, ?, ?, ?, ?, ?, ?)
+                user_id, identifier, url, title, platform, quality, file_size, credits, created_at
+            ) VALUES ((SELECT id FROM users WHERE id = ?), ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 _local_id_or_none(user_id) if user_id else None,
                 record["identifier"], record["url"], record["title"], record["platform"],
-                record["quality"], record["file_size"], _db_ts(_utcnow()),
+                record["quality"], record["file_size"], record["credits"], _db_ts(_utcnow()),
             ),
         )
 
@@ -1963,10 +2035,15 @@ def _diagnostic_schema() -> dict:
         return {"ready": False, "missing": [], "checked_at": _now_iso(), "error": str(exc)}
 
 
+def is_persistent() -> bool:
+    """Accounts survive a restart and a new version of the app."""
+    return SUPABASE_CONFIGURED or LOCAL_DB_CHOSEN
+
+
 def storage_diagnostics() -> dict:
     info = {
         "active_backend": "supabase" if SUPABASE_CONFIGURED else "sqlite",
-        "persistent": SUPABASE_CONFIGURED,
+        "persistent": is_persistent(),
         "storage_backend_setting": STORAGE_BACKEND,
         "supabase_url_configured": bool(SUPABASE_URL),
         "supabase_key_configured": bool(SUPABASE_KEY),

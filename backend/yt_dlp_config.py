@@ -5,6 +5,7 @@ session. Cookie credentials are deliberately supplied only for YouTube URLs;
 other extractors continue to run without access to them.
 """
 
+import asyncio
 import base64
 import binascii
 import contextlib
@@ -708,21 +709,62 @@ def youtube_client_report(url: str) -> dict:
     return report
 
 
+def _facebook_photo_report(url: str) -> tuple[dict, str | None]:
+    """(what the photo reader finds now, the video's link when it is a video)."""
+    import facebook_photos
+
+    started = time.monotonic()
+    pages: list[str] = []
+    result: dict = {}
+    video = None
+    try:
+        # (This runs in a worker thread, which has no event loop of its own.)
+        found = asyncio.run(facebook_photos.collect(url, trace=pages))
+        if found["kind"] == "video":
+            video = found["url"]
+        else:
+            result["photos"] = sum(item["type"] == "photo" for item in found["items"])
+            result["videos"] = len(found["items"]) - result["photos"]
+            result["expected"] = found["expected"]
+            result["ended"] = found["reason"]
+    except facebook_photos.PhotoError as exc:
+        result["error"] = exc.code
+        result["message_shown_to_users"] = str(exc)
+    except Exception as exc:
+        logger.exception("Photo check failed")
+        result["error"] = f"{type(exc).__name__}: {exc}"[:300]
+    # What Facebook answered, page by page.
+    result["notes"] = pages[:8]
+    result["seconds"] = round(time.monotonic() - started, 1)
+    return result, video
+
+
 def platform_link_report(url: str) -> dict:
     """Run the real Facebook/Instagram extraction once from this server's IP.
 
     Both sites answer data-centre IPs with a login wall or HTTP 429 unless a
     signed-in session is configured, which a local test never shows. The
     report has the same shape as youtube_client_report() under "clients".
+    A link to a Facebook post, photo or album goes through the photo reader,
+    as it does for visitors, and on to yt-dlp only when it holds a video.
     """
     import yt_dlp
+    import facebook_links
     import link_resolver
     from security import detect_platform
 
     platform = detect_platform(url) or "link"
+    signed_in = bool(social_cookie_status().get(platform))
+    mode = f"{platform} — {'signed in' if signed_in else 'no cookies configured'}"
+    asked = url
+    if facebook_links.classify(url).kind in facebook_links.PHOTO_KINDS:
+        photos, video = _facebook_photo_report(url)
+        if video is None:
+            return {"resolved_url": None, "clients": {mode: {"photos": photos}}}
+        url = video
+
     started = time.monotonic()
     resolved = link_resolver.resolve_share_url(url)
-    signed_in = bool(social_cookie_status().get(platform))
     result: dict = {}
     for _label, attempt_opts in youtube_ydl_attempts(resolved):
         log = YtDlpLog()
@@ -748,9 +790,8 @@ def platform_link_report(url: str) -> dict:
             result["message_shown_to_users"] = youtube_error_message(resolved, exc)
         result["notes"] = log.notes[:8]
     result["seconds"] = round(time.monotonic() - started, 1)
-    mode = f"{platform} — {'signed in' if signed_in else 'no cookies configured'}"
     return {
-        "resolved_url": resolved if resolved != url else None,
+        "resolved_url": resolved if resolved != asked else None,
         "clients": {mode: {platform: result}},
     }
 

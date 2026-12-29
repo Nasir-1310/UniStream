@@ -8,19 +8,21 @@
 
 import { createContext, useContext } from 'react'
 import type { AdminSession, AdminUser, CredentialsResult, Overview } from '@/lib/api'
+import type { AdminCredits, TopupStatus } from '@/lib/credits'
 
-export type SectionId = 'overview' | 'users' | 'logs' | 'feedback' | 'settings' | 'system'
+export type SectionId = 'overview' | 'users' | 'payments' | 'logs' | 'feedback' | 'settings' | 'system'
 
-export const SECTION_IDS: readonly SectionId[] = ['overview', 'users', 'logs', 'feedback', 'settings', 'system']
+export const SECTION_IDS: readonly SectionId[] = ['overview', 'users', 'payments', 'logs', 'feedback', 'settings', 'system']
 
 /** Data groups a mutation can make stale; each query key includes the ones it reads. */
-export type Scope = 'users' | 'logs' | 'settings' | 'system'
+export type Scope = 'users' | 'credits' | 'logs' | 'settings' | 'system'
 
 export type Revisions = Record<Scope, number>
 
 /** Where to land when switching sections from elsewhere (e.g. "Review pending"). */
 export type NavigationIntent =
-  | { section: 'users'; status?: 'pending' | 'approved' | 'blocked'; q?: string }
+  | { section: 'users'; status?: 'pending' | 'approved' | 'blocked'; q?: string; sort?: 'credits_used' }
+  | { section: 'payments'; status?: TopupStatus }
   | { section: 'logs'; userId?: string; userLabel?: string; q?: string }
 
 /** One issued password and how it was delivered. */
@@ -28,6 +30,9 @@ export interface CredentialsEntry {
   user: Pick<AdminUser, 'id' | 'name' | 'email' | 'phone'>
   credentials: CredentialsResult
 }
+
+/** The two halves of the user dialog. */
+export type UserTab = 'details' | 'credits'
 
 export interface AdminContextValue {
   /** The signed-in admin (token, username, expiry, "keep me signed in"). */
@@ -48,13 +53,17 @@ export interface AdminContextValue {
   invalidate: (...scopes: Scope[]) => void
   /** Latest dashboard overview (counts, settings, system status), or null while loading. */
   overview: Overview | null
+  /** Prices, income and use of credits, or null while loading. */
+  credits: AdminCredits | null
+  /** Downloads are paid with credits; otherwise the daily limits apply. */
+  creditsOn: boolean
   navigate: (section: SectionId, intent?: NavigationIntent) => void
   /**
    * Tell the admin how issued passwords were delivered: a toast when every
    * one was emailed, otherwise the dialog with passwords to copy.
    */
   presentCredentials: (entries: CredentialsEntry[], successTitle: string) => void
-  editUser: (user: AdminUser) => void
+  editUser: (user: AdminUser, tab?: UserTab) => void
   addUser: () => void
 }
 

@@ -53,6 +53,7 @@ FORGOT_MESSAGE = (
     "If an approved account uses this email, a reset link is on its way. "
     "Check your inbox and spam folder."
 )
+EMAIL_OFF_MESSAGE = "Reset links can't be emailed yet. Write to us on WhatsApp to get a new password."
 INVALID_RESET_MESSAGE = "This reset link is invalid or has expired. Request a new one."
 DUPLICATE_MESSAGES = {
     "email": "This email is already registered. Sign in or reset your password.",
@@ -252,7 +253,7 @@ def register(body: RegisterRequest, request: Request):
         )
     except storage.DuplicateUserError as exc:
         raise HTTPException(status_code=409, detail=DUPLICATE_MESSAGES[exc.field]) from None
-    if not body.email:
+    if not (body.email and email_service.enabled()):
         return {
             "message": (
                 "Request received. An administrator will review it and send your "
@@ -312,6 +313,8 @@ def login(body: LoginRequest, request: Request):
 
 @router.post("/forgot-password")
 def forgot_password(body: ForgotPasswordRequest, request: Request, background: BackgroundTasks):
+    if not email_service.enabled():
+        raise HTTPException(status_code=409, detail=EMAIL_OFF_MESSAGE)
     limit_rule(
         "forgot_ip", security.client_ip(request), FORGOT_PER_IP,
         "Too many password reset requests. Try again in {wait}.",

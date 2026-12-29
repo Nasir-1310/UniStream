@@ -2,8 +2,9 @@
 // components/admin/parts.tsx — small building blocks shared by the admin sections.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, Copy, RefreshCw, type LucideIcon } from 'lucide-react'
+import { Check, Copy, RefreshCw } from 'lucide-react'
 import { Alert } from '@/components/ui'
+import { formatNumber } from '@/lib/format'
 
 // ── Section header ────────────────────────────────────────────────────────────
 
@@ -20,14 +21,14 @@ export function SectionHeader({
   actions?: ReactNode
 }) {
   return (
-    <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-5 sm:mb-6">
-      <div className="min-w-0">
-        <h1 id={`admin-h-${id}`} tabIndex={-1} className="text-xl sm:text-2xl font-bold text-white outline-none">
+    <header className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3 sm:mb-6">
+      <div className="min-w-[11rem] flex-1">
+        <h1 id={`admin-h-${id}`} tabIndex={-1} className="text-[1.375rem] font-semibold text-white outline-none">
           {title}
         </h1>
-        {description && <p className="mt-1 text-[13px] sm:text-sm text-slate-400">{description}</p>}
+        {description && <p className="mt-0.5 text-sm text-slate-400">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   )
 }
@@ -37,86 +38,119 @@ export function SectionHeader({
 export function Card({
   title,
   description,
-  icon: Icon,
   actions,
   children,
   className = '',
-  bodyClassName = 'p-4 sm:p-5',
+  bodyClassName = 'px-4 pb-4 sm:px-5 sm:pb-5',
   id,
 }: {
   title?: ReactNode
   description?: ReactNode
-  icon?: LucideIcon
   actions?: ReactNode
   children?: ReactNode
   className?: string
+  /** Padding of the content; the title has its own. */
   bodyClassName?: string
   id?: string
 }) {
+  const headed = Boolean(title || actions)
   return (
     <section id={id} className={`surface-card min-w-0 ${className}`}>
-      {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] px-4 sm:px-5 py-3.5">
-          <div className="flex items-start gap-3 min-w-0">
-            {Icon && (
-              <span className="mt-0.5 w-8 h-8 flex-shrink-0 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
-                <Icon className="w-4 h-4 text-slate-300" aria-hidden="true" />
-              </span>
-            )}
-            <div className="min-w-0">
-              {title && <h2 className="text-[15px] font-semibold text-white">{title}</h2>}
-              {description && <p className="mt-0.5 text-[13px] text-slate-400">{description}</p>}
-            </div>
+      {headed && (
+        <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-3.5 pt-4 sm:px-5">
+          <div className="min-w-0">
+            {title && <h2 className="text-[15px] font-semibold text-white">{title}</h2>}
+            {description && <p className="mt-0.5 text-[13px] text-slate-400">{description}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
-      <div className={bodyClassName}>{children}</div>
+      <div className={headed ? bodyClassName : 'p-4 sm:p-5'}>{children}</div>
     </section>
   )
 }
 
-// ── Stat card ─────────────────────────────────────────────────────────────────
+// ── Figures ───────────────────────────────────────────────────────────────────
 
-const STAT_TONES = {
-  neutral: 'text-slate-300 bg-white/[0.04] border-white/[0.08]',
-  brand: 'text-indigo-300 bg-indigo-500/10 border-indigo-500/25',
-  success: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
-  warning: 'text-amber-300 bg-amber-500/10 border-amber-500/25',
-  info: 'text-sky-300 bg-sky-500/10 border-sky-500/25',
-} as const
-
-export function StatCard({
-  label,
-  value,
-  icon: Icon,
-  tone = 'neutral',
-  hint,
-  action,
-}: {
+export interface Stat {
   label: string
   value: ReactNode
-  icon: LucideIcon
-  tone?: keyof typeof STAT_TONES
   hint?: ReactNode
-  action?: ReactNode
+  /** Makes the figure a link into the section behind it. */
+  onOpen?: () => void
+}
+
+/** Key figures in one frame, split by lines. `className` sets the columns: fill every row. */
+export function Stats({ items, className = 'grid-cols-2 lg:grid-cols-4' }: { items: Stat[]; className?: string }) {
+  return (
+    <dl className={`grid gap-px overflow-hidden rounded-3xl border border-line bg-line ${className}`}>
+      {items.map(({ label, value, hint, onOpen }) => (
+        <div key={label} className={`relative min-w-0 bg-panel px-4 py-4 sm:px-5 ${onOpen ? 'transition-colors hover:bg-band' : ''}`}>
+          <dt className="text-[13px] text-slate-400">
+            {onOpen ? (
+              <button type="button" onClick={onOpen} className="text-left after:absolute after:inset-0">
+                {label}
+              </button>
+            ) : (
+              label
+            )}
+          </dt>
+          <dd className="mt-1 text-2xl font-semibold leading-tight text-white">{value}</dd>
+          {hint && <dd className="mt-1 text-xs text-slate-400">{hint}</dd>}
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+// ── Filter tabs, quick answers, tables ────────────────────────────────────────
+
+export function FilterTabs<Id extends string>({
+  label,
+  tabs,
+  value,
+  onChange,
+}: {
+  /** Read out by screen readers, e.g. "Filter by status". */
+  label: string
+  tabs: readonly { id: Id; label: string; count?: number | null }[]
+  value: Id
+  onChange: (id: Id) => void
 }) {
   return (
-    <div className="surface-card p-4 sm:p-5 flex flex-col gap-3 min-w-0">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[12px] sm:text-[13px] font-medium text-slate-400 leading-tight">{label}</p>
-        <span className={`w-8 h-8 flex-shrink-0 rounded-lg border flex items-center justify-center ${STAT_TONES[tone]}`}>
-          <Icon className="w-4 h-4" aria-hidden="true" />
-        </span>
+    <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div role="group" aria-label={label} className="tabs min-w-max">
+        {tabs.map(tab => (
+          <button key={tab.id} type="button" aria-pressed={value === tab.id} onClick={() => onChange(tab.id)} className="!text-sm">
+            {tab.label}
+            {tab.count != null && <span className="font-normal tabular-nums text-slate-400">{formatNumber(tab.count)}</span>}
+          </button>
+        ))}
       </div>
-      <p className="text-2xl sm:text-3xl font-semibold text-white leading-none tracking-tight">{value}</p>
-      {(hint || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[12px] text-slate-500 min-h-5">
-          {hint && <span className="min-w-0">{hint}</span>}
-          {action}
-        </div>
-      )}
     </div>
+  )
+}
+
+/** A quick answer (an amount, a period); mark the chosen one with aria-pressed. */
+export const CHOICE =
+  'btn-outline tabular-nums aria-pressed:!border-indigo-400 aria-pressed:!bg-indigo-950 aria-pressed:!text-indigo-400'
+
+/** A radio button or checkbox with its explanation, in a frame. */
+export const OPTION =
+  'flex cursor-pointer items-start gap-3 rounded-xl border border-slate-700 px-3.5 py-3 transition-colors hover:bg-band ' +
+  'has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-950 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 ' +
+  'has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-indigo-400'
+
+/** Header row of the lists in the panel. */
+export const TABLE_HEAD = 'border-b border-line text-xs text-slate-400 [&_th]:py-2.5 [&_th]:font-medium'
+
+/** How many things wait for the admin. */
+export function Waiting({ count, what }: { count: number; what: string }) {
+  return (
+    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1 text-[11px] font-semibold tabular-nums text-[#fff]">
+      {count > 99 ? '99+' : count}
+      <span className="sr-only"> {what}</span>
+    </span>
   )
 }
 
@@ -173,7 +207,7 @@ export function CopyButton({
     timer.current = window.setTimeout(() => setState('idle'), 2000)
   }
 
-  const current = state === 'copied' ? copiedLabel : state === 'failed' ? 'Copy failed — select and copy' : label
+  const current = state === 'copied' ? copiedLabel : state === 'failed' ? 'Copy failed: select and copy' : label
   return (
     <button
       type="button"
@@ -183,7 +217,7 @@ export function CopyButton({
       title={iconOnly ? current : undefined}
     >
       {state === 'copied' ? (
-        <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+        <Check className="w-4 h-4 text-indigo-400" aria-hidden="true" />
       ) : (
         <Copy className="w-4 h-4" aria-hidden="true" />
       )}
@@ -202,7 +236,7 @@ export function DetailList({ items, className = '' }: { items: [ReactNode, React
     <dl className={`grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-4 gap-y-3 ${className}`}>
       {items.map(([label, value], index) => (
         <div key={index} className="min-w-0">
-          <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</dt>
+          <dt className="text-xs text-slate-400">{label}</dt>
           <dd className="mt-0.5 text-[13px] text-slate-200 break-words">{value}</dd>
         </div>
       ))}
@@ -290,17 +324,17 @@ export function CheckRow({
   label: ReactNode
   detail?: ReactNode
 }) {
-  const tone = ok ? 'bg-emerald-400' : warn ? 'bg-amber-400' : 'bg-red-400'
+  const tone = ok ? 'bg-indigo-400' : warn ? 'bg-amber-500' : 'bg-red-500'
   const word = ok ? 'OK' : warn ? 'Needs attention' : 'Problem'
   return (
     <li className="flex items-start gap-3 py-2.5">
       <span className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${tone}`} aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] text-slate-200">
+        <p className="text-sm text-slate-200">
           {label}
-          <span className="sr-only"> — {word}</span>
+          <span className="sr-only">, {word}</span>
         </p>
-        {detail && <div className="mt-0.5 text-xs text-slate-500 break-words">{detail}</div>}
+        {detail && <div className="mt-0.5 text-xs text-slate-400 break-words">{detail}</div>}
       </div>
     </li>
   )

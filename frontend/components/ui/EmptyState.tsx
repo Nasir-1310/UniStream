@@ -24,15 +24,13 @@ export function EmptyState({ icon = Inbox, title, description, action, compact, 
   let iconNode: ReactNode = icon as ReactNode
   if (isComponent(icon)) {
     const Icon = icon
-    iconNode = <Icon className="w-5 h-5 text-slate-400" aria-hidden="true" />
+    iconNode = <Icon className="w-6 h-6 text-slate-600" strokeWidth={1.5} aria-hidden="true" />
   }
   return (
     <div className={`flex flex-col items-center justify-center text-center ${compact ? 'py-8 px-4' : 'py-14 px-6'} ${className}`}>
-      <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-3">
-        {iconNode}
-      </div>
-      <p className="text-sm font-semibold text-slate-200">{title}</p>
-      {description && <div className="mt-1 text-[13px] text-slate-500 max-w-sm leading-relaxed">{description}</div>}
+      <div className="mb-3">{iconNode}</div>
+      <p className="text-[15px] font-semibold text-slate-100">{title}</p>
+      {description && <div className="mt-1 text-sm text-slate-400 max-w-sm leading-relaxed">{description}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   )

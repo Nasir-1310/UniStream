@@ -9,6 +9,7 @@
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { isBanglaPage } from '@/lib/serverText'
 
 const FOCUSABLE = [
   'a[href]',
@@ -202,7 +203,7 @@ function ModalPanel({
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4">
       <div
-        className="ui-backdrop absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+        className="ui-backdrop absolute inset-0 bg-[#101613]/45"
         aria-hidden="true"
         onClick={() => {
           if (dismissibleRef.current) onCloseRef.current()
@@ -216,20 +217,20 @@ function ModalPanel({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={`ui-sheet relative flex w-full ${SIZES[size]} max-h-[92dvh] sm:max-h-[88dvh] flex-col
-                    rounded-t-2xl sm:rounded-2xl border border-white/10 bg-panel shadow-2xl shadow-black/50
+                    rounded-t-3xl sm:rounded-3xl bg-raised shadow-pop
                     outline-none ${className}`}
       >
         {/* Grab handle: signals "bottom sheet" on phones. */}
-        <div className="sm:hidden mx-auto mt-2.5 h-1 w-10 rounded-full bg-white/15" aria-hidden="true" />
+        <div className="sm:hidden mx-auto mt-2 h-1 w-9 rounded-full bg-slate-700" aria-hidden="true" />
 
-        <div className="flex items-start gap-3 px-5 pt-3.5 sm:pt-5 pb-3">
+        <div className="flex items-start gap-3 px-5 pt-3.5 sm:px-6 sm:pt-6 pb-3">
           {icon && <div className="flex-shrink-0 mt-0.5">{icon}</div>}
           <div className="flex-1 min-w-0">
-            <h2 id={titleId} className="text-base sm:text-[17px] font-semibold text-white break-words">
+            <h2 id={titleId} className="text-[17px] sm:text-lg font-semibold text-white break-words">
               {title}
             </h2>
             {description && (
-              <div id={descriptionId} className="mt-1 text-[13px] leading-relaxed text-slate-400">
+              <div id={descriptionId} className="mt-1 text-sm leading-relaxed text-slate-400">
                 {description}
               </div>
             )}
@@ -239,19 +240,18 @@ function ModalPanel({
               type="button"
               onClick={() => onCloseRef.current()}
               disabled={!dismissible}
-              aria-label="বন্ধ করুন"
-              className="-mr-2 -mt-1 w-10 h-10 flex-shrink-0 inline-flex items-center justify-center rounded-lg
-                         text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+              aria-label={isBanglaPage() ? 'বন্ধ করুন' : 'Close'}
+              className="btn-icon -mr-2 -mt-1.5"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
           )}
         </div>
 
         <div
           ref={bodyRef}
-          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 ${
-            footer ? 'pb-4' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]'
+          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 ${
+            footer ? 'pb-5' : 'pb-[max(1.5rem,env(safe-area-inset-bottom))]'
           }`}
         >
           {children}
@@ -259,7 +259,7 @@ function ModalPanel({
 
         {footer && (
           <div
-            className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-white/[0.06] px-5 pt-3.5
+            className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-line px-5 sm:px-6 pt-3.5
                        pb-[max(0.875rem,env(safe-area-inset-bottom))] [&>*]:w-full sm:[&>*]:w-auto"
           >
             {footer}

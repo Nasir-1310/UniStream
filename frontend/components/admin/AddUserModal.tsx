@@ -6,12 +6,12 @@
 // password comes back to the admin to share by hand.
 
 import { useState, type FormEvent } from 'react'
-import { UserPlus } from 'lucide-react'
 import { Alert, Field, Modal, Spinner, describedBy } from '@/components/ui'
 import { adminCreateUser, apiErrorMessage } from '@/lib/api'
 import { formatPhone } from '@/lib/format'
 import { NAME_MAX, validateEmail, validateName, validatePhone } from '@/lib/validation'
 import { useAdmin, userLabel } from './AdminContext'
+import { OPTION } from './parts'
 import { DailyLimitField, limitToApi, type LimitValue } from './DailyLimitField'
 
 type FieldName = 'name' | 'email' | 'phone' | 'note' | 'limit'
@@ -31,11 +31,6 @@ export function AddUserModal({ open, onClose }: { open: boolean; onClose: () => 
       size="lg"
       title="Add a user"
       description="Create an account directly, without an access request."
-      icon={
-        <div className="w-10 h-10 rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-300 flex items-center justify-center">
-          <UserPlus className="w-5 h-5" aria-hidden="true" />
-        </div>
-      }
       footer={
         <>
           <button type="button" onClick={onClose} disabled={busy} className="btn-secondary">
@@ -55,7 +50,7 @@ export function AddUserModal({ open, onClose }: { open: boolean; onClose: () => 
 }
 
 function AddUserForm({ onDone, onBusyChange, busy }: { onDone: () => void; onBusyChange: (busy: boolean) => void; busy: boolean }) {
-  const { handleAuthError, invalidate, overview, presentCredentials } = useAdmin()
+  const { handleAuthError, invalidate, overview, creditsOn, presentCredentials } = useAdmin()
   const defaultLimit = overview?.settings.default_daily_limit
   const emailReady = overview?.system.email.configured ?? true
   const [name, setName] = useState('')
@@ -198,17 +193,19 @@ function AddUserForm({ onDone, onBusyChange, busy }: { onDone: () => void; onBus
           />
         </Field>
 
-        <div className="sm:col-span-2">
-          <DailyLimitField
-            value={limit}
-            onChange={value => {
-              setLimit(value)
-              clearError('limit')
-            }}
-            defaultLimit={defaultLimit}
-            error={errors.limit}
-          />
-        </div>
+        {!creditsOn && (
+          <div className="sm:col-span-2">
+            <DailyLimitField
+              value={limit}
+              onChange={value => {
+                setLimit(value)
+                clearError('limit')
+              }}
+              defaultLimit={defaultLimit}
+              error={errors.limit}
+            />
+          </div>
+        )}
 
         <fieldset className="sm:col-span-2 min-w-0">
           <legend className="field-label">Access</legend>
@@ -221,10 +218,7 @@ function AddUserForm({ onDone, onBusyChange, busy }: { onDone: () => void; onBus
             ).map(([value, label, hint]) => (
               <label
                 key={value}
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors has-[:focus-visible]:outline
-                  has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo-500/70 ${
-                    status === value ? 'border-indigo-500/50 bg-indigo-500/10' : 'border-white/10 hover:bg-white/[0.03]'
-                  }`}
+                className={OPTION}
               >
                 <input
                   type="radio"
@@ -245,7 +239,7 @@ function AddUserForm({ onDone, onBusyChange, busy }: { onDone: () => void; onBus
 
         {status === 'approved' && (
           <div className="sm:col-span-2">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 px-3.5 py-3 hover:bg-white/[0.03]">
+            <label className={OPTION}>
               <input
                 type="checkbox"
                 checked={sendCredentials}
@@ -262,7 +256,7 @@ function AddUserForm({ onDone, onBusyChange, busy }: { onDone: () => void; onBus
               </span>
             </label>
             {!sendCredentials && (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-slate-400">
                 Without a password they can’t sign in until you send one or they use “Forgot password?”.
               </p>
             )}

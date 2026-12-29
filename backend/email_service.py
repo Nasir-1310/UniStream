@@ -110,6 +110,12 @@ def _resolve_provider() -> tuple[str | None, str | None]:
     return provider, None
 
 
+def enabled() -> bool:
+    """Emails can be sent; otherwise the admin shares passwords by hand."""
+    provider, issue = _resolve_provider()
+    return provider is not None and issue is None
+
+
 def email_status() -> dict:
     """{"configured", "provider", "from_email", "from_name", "issue"} for the admin panel.
 
@@ -118,7 +124,7 @@ def email_status() -> dict:
     provider, issue = _resolve_provider()
     from_email, from_name = _sender()
     return {
-        "configured": provider is not None and issue is None,
+        "configured": enabled(),
         "provider": provider,
         "from_email": from_email,
         "from_name": from_name,
@@ -503,11 +509,14 @@ def build_credentials_email(
     login_url: str,
     phone: str | None = None,
     new_password: bool = False,
+    credits: int | None = None,
 ) -> tuple[str, str, str]:
     """(subject, html, text) for the "your account is ready" email.
 
     `daily_limit` is the effective limit: None or -1 means unlimited.
     `new_password=True` words it as a replacement password for an existing account.
+    `credits` is the balance; None when credits are off, and then the daily
+    limit is shown instead.
     """
     base = app_url()
     sign_in_url = _safe_url(login_url, base + "/")
@@ -520,7 +529,10 @@ def build_credentials_email(
     rows.append(("Email" if "@" in login else "Sign in with", login))
     if phone and phone != login:
         rows.append(("Phone", phone))
-    rows.append(("Daily limit", limit))
+    if credits is None:
+        rows.append(("Daily limit", limit))
+    else:
+        rows.append(("Credits", f"{credits:,}"))
     either = "your email or phone number" if phone and phone != login else "the login above"
 
     if new_password:
@@ -691,10 +703,11 @@ def send_credentials_email(
     login_url: str,
     phone: str | None = None,
     new_password: bool = False,
+    credits: int | None = None,
 ) -> None:
     """Email the sign-in details with a temporary password (see build_credentials_email)."""
     subject, html_body, text = build_credentials_email(
-        to=to, name=name, login=login, password=password, daily_limit=daily_limit,
+        to=to, name=name, login=login, password=password, daily_limit=daily_limit, credits=credits,
         login_url=login_url, phone=phone, new_password=new_password,
     )
     send_email(to, subject, html_body, text)

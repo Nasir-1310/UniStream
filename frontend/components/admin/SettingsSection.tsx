@@ -1,21 +1,21 @@
 'use client'
 // components/admin/SettingsSection.tsx
 //
-// Default daily limit, email delivery (status + test message), the admin
+// Prices and the bKash number, the daily limit (while credits are off), email delivery (status + test message), the admin
 // account (change username/password, sign out), security status and app
 // configuration. Email, security and app values are environment variables on
 // the server; the cards say which.
 
 import { useState, useSyncExternalStore, type FormEvent } from 'react'
-import { Clock, Gauge, Globe, LogOut, Mail, Send, ShieldCheck, UserCog } from 'lucide-react'
 import { Alert, Badge, Field, Spinner, describedBy, useConfirm, useToast } from '@/components/ui'
 import { adminGetSettings, adminSendTestEmail, adminUpdateSettings, apiErrorMessage, type Settings } from '@/lib/api'
 import { formatDate, formatLimit, formatTime } from '@/lib/format'
 import { DAILY_LIMIT_MAX, validateDailyLimit, validateEmail } from '@/lib/validation'
 import { useAdmin } from './AdminContext'
 import { AdminCredentialsForm } from './AdminCredentialsForm'
+import { CreditSettings } from './CreditSettings'
 import { useAdminQuery, useClock } from './hooks'
-import { Card, CheckRow, DetailList, QueryError, SectionHeader, SkeletonRows } from './parts'
+import { CHOICE, Card, CheckRow, DetailList, QueryError, SectionHeader, SkeletonRows } from './parts'
 
 const LIMIT_PRESETS = [2, 4, 6, 10]
 
@@ -24,13 +24,13 @@ const readOrigin = () => window.location.origin
 const serverOrigin = () => ''
 
 export function SettingsSection() {
-  const { revisions } = useAdmin()
+  const { revisions, credits, creditsOn } = useAdmin()
   const query = useAdminQuery(`settings|${revisions.settings}|${revisions.system}`, adminGetSettings)
   const settings = query.data
 
   return (
     <section aria-labelledby="admin-h-settings">
-      <SectionHeader id="settings" title="Settings" description="Daily limit, email, your admin account and security." />
+      <SectionHeader id="settings" title="Settings" description="Prices, email, your admin account and security." />
 
       {query.error && (
         <div className="mb-4">
@@ -38,28 +38,27 @@ export function SettingsSection() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-start">
-        {settings ? (
-          <>
-            <LimitCard key={settings.default_daily_limit} settings={settings} onSaved={next => query.mutate(() => next)} />
-            <EmailCard settings={settings} />
-          </>
-        ) : (
-          !query.error && (
+      {credits && <CreditSettings rules={credits.rules} />}
+
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          {settings ? (
             <>
-              <SkeletonRows count={1} className="h-64" />
-              <SkeletonRows count={1} className="h-64" />
+              {!creditsOn && (
+                <LimitCard key={settings.default_daily_limit} settings={settings} onSaved={next => query.mutate(() => next)} />
+              )}
+              <EmailCard settings={settings} />
+              <SecurityCard settings={settings} />
             </>
-          )
-        )}
-        {/* Doesn't depend on the settings request: always reachable. */}
-        <AdminAccountCard />
-        {settings && (
-          <>
-            <SecurityCard settings={settings} />
-            <AppCard settings={settings} />
-          </>
-        )}
+          ) : (
+            !query.error && <SkeletonRows count={2} className="h-64" />
+          )}
+        </div>
+        <div className="space-y-5">
+          {/* Doesn't depend on the settings request: always reachable. */}
+          <AdminAccountCard />
+          {settings && <AppCard settings={settings} />}
+        </div>
       </div>
     </section>
   )
@@ -109,7 +108,7 @@ function LimitCard({ settings, onSaved }: { settings: Settings; onSaved: (settin
   }
 
   return (
-    <Card title="Daily limit" description="How many videos each user can download per day" icon={Gauge}>
+    <Card title="Daily limit" description="How many videos each user can download per day. Facebook photos don’t count, but a limit of 0 turns them off too.">
       <form onSubmit={onSubmit} noValidate>
         <Field
           htmlFor="settings-limit"
@@ -149,11 +148,7 @@ function LimitCard({ settings, onSaved }: { settings: Settings; onSaved: (settin
                 setValue(String(preset))
                 setError(null)
               }}
-              className={`h-10 min-w-12 rounded-lg border px-3 text-[13px] font-medium tabular-nums transition-colors ${
-                value === String(preset)
-                  ? 'border-indigo-500/40 bg-indigo-500/15 text-white'
-                  : 'border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
-              }`}
+              className={CHOICE}
             >
               {preset}
             </button>
@@ -217,14 +212,13 @@ function EmailCard({ settings }: { settings: Settings }) {
     <Card
       title="Email delivery"
       description="Passwords for approved users and password reset links"
-      icon={Mail}
       actions={
         <Badge tone={email.configured ? 'success' : 'warning'} dot>
           {email.configured ? 'Working' : 'Not set up'}
         </Badge>
       }
     >
-      <ul className="divide-y divide-white/[0.05] -mt-2">
+      <ul className="divide-y divide-line -mt-2">
         <CheckRow
           ok={email.configured}
           warn
@@ -260,7 +254,7 @@ function EmailCard({ settings }: { settings: Settings }) {
               className="input-field flex-1"
             />
             <button type="submit" disabled={sending || !email.configured} className="btn-secondary btn-sm">
-              {sending ? <Spinner size="sm" label={null} /> : <Send className="w-4 h-4" aria-hidden="true" />}
+              {sending && <Spinner size="sm" label={null} />}
               {sending ? 'Sending…' : 'Send test'}
             </button>
           </div>
@@ -272,14 +266,14 @@ function EmailCard({ settings }: { settings: Settings }) {
         )}
       </form>
 
-      <details className="mt-4 rounded-xl border border-white/[0.07] bg-white/[0.02] text-[13px]" open={!email.configured}>
+      <details className="mt-4 rounded-xl border border-line text-[13px]" open={!email.configured}>
         <summary className="cursor-pointer select-none px-3.5 py-2.5 text-slate-300 hover:text-white">How to set up email</summary>
         <div className="px-3.5 pb-3.5 text-slate-400 space-y-2">
           <p>
             Recommended: a free <span className="text-slate-200">Brevo</span> account (300 emails/day). Verify a single sender
             address, create an API key, then set these environment variables on the server and redeploy:
           </p>
-          <pre className="overflow-x-auto rounded-lg border border-white/[0.06] bg-[#0b0d17] p-3 text-[11px] leading-relaxed text-slate-300">
+          <pre className="overflow-x-auto rounded-lg bg-band p-3 text-[11px] leading-relaxed text-slate-300">
 {`EMAIL_PROVIDER=brevo
 BREVO_API_KEY=xkeysib-…
 EMAIL_FROM=you@yourdomain.com
@@ -304,7 +298,7 @@ function AdminAccountCard() {
   const expires = Date.parse(session.expires_at)
 
   return (
-    <Card title="Admin account" description="Your sign-in details for this dashboard" icon={UserCog}>
+    <Card title="Admin account" description="Your sign-in details for this dashboard">
       <DetailList
         items={[
           ['Username', <span key="u" className="font-medium text-white">{session.username}</span>],
@@ -333,9 +327,8 @@ function AdminAccountCard() {
         }
       />
 
-      <div className="mt-5 border-t border-white/[0.06] pt-4">
+      <div className="mt-5 border-t border-line pt-4">
         <button type="button" onClick={signOut} className="btn-outline">
-          <LogOut className="w-4 h-4" aria-hidden="true" />
           Sign out
         </button>
       </div>
@@ -348,8 +341,8 @@ function AdminAccountCard() {
 function SecurityCard({ settings }: { settings: Settings }) {
   const { navigate, recoveryMode } = useAdmin()
   return (
-    <Card title="Security" description="How accounts and sign-ins are protected" icon={ShieldCheck}>
-      <ul className="divide-y divide-white/[0.05] -mt-2">
+    <Card title="Security" description="How accounts and sign-ins are protected">
+      <ul className="divide-y divide-line -mt-2">
         <CheckRow
           ok={settings.auth_secret_configured}
           warn
@@ -383,8 +376,8 @@ function SecurityCard({ settings }: { settings: Settings }) {
           label={settings.schema.ready ? 'Database is up to date' : 'Database upgrade needed'}
           detail={
             settings.schema.ready ? undefined : (
-              <button type="button" onClick={() => navigate('system')} className="min-h-8 text-indigo-300 hover:text-indigo-200">
-                Open System to run the upgrade →
+              <button type="button" onClick={() => navigate('system')} className="text-link min-h-8">
+                Open System to run the upgrade
               </button>
             )
           }
@@ -405,7 +398,7 @@ function AppCard({ settings }: { settings: Settings }) {
   const zone = settings.timezone
 
   return (
-    <Card title="App" description="Values set by environment variables on the server" icon={Globe}>
+    <Card title="App" description="Values set by environment variables on the server">
       <dl className="space-y-3 text-[13px]">
         <div>
           <dt className="text-xs text-slate-500">Website address in emails (FRONTEND_URL)</dt>
@@ -414,7 +407,6 @@ function AppCard({ settings }: { settings: Settings }) {
         <div>
           <dt className="text-xs text-slate-500">Day boundary for limits (APP_TIMEZONE)</dt>
           <dd className="mt-0.5 flex items-center gap-1.5 text-slate-200">
-            <Clock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
             {zone.replace(/_/g, ' ')} · now {now ? formatTime(now, zone) : '—'}
           </dd>
         </div>

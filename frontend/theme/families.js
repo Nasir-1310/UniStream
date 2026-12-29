@@ -1,4 +1,4 @@
-// Tailwind colour families that follow the light/dark theme (see generate-palette.js).
+// Tailwind colour families read from CSS variables (see generate-palette.js).
 const FAMILIES = ['slate', 'indigo', 'sky', 'violet', 'purple', 'pink', 'red', 'amber', 'emerald', 'blue', 'teal', 'cyan']
 
 /** Tailwind `colors` entries that read the CSS variables, with opacity support. */

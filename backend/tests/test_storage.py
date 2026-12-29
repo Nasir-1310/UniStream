@@ -7,7 +7,6 @@ database with supabase_migration_v2.sql applied: those tests delete every row.
 """
 
 import os
-import shutil
 import sqlite3
 import tempfile
 import threading
@@ -608,18 +607,34 @@ class LegacySQLiteMigrationTests(StorageStateMixin, unittest.TestCase):
 
         self.assertEqual((storage.list_users(page_size=100), storage.list_download_logs(page_size=200)), before)
 
-    def test_committed_seed_database_upgrades_and_keeps_rows(self):
-        seed = BACKEND_DIR / "unistream_local.sqlite3"
-        shutil.copy2(seed, self.path)
-        raw = sqlite3.connect(self.path)
-        counts = [raw.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in ("users", "download_logs")]
-        raw.close()
 
-        self.open_with_storage()
+class ChosenPlaceTests(StorageStateMixin, unittest.TestCase):
+    """LOCAL_DB_PATH: the database is on a disk that is meant to keep it."""
 
-        self.assertEqual(storage.user_status_counts()["total"], counts[0])
-        self.assertEqual(storage.count_download_logs(), counts[1])
-        self.assertTrue(storage.schema_status()["ready"])
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.save_storage_state()
+        self.addCleanup(self.restore_storage_state)  # first: it closes the file
+
+    def test_only_a_chosen_place_counts_as_permanent(self):
+        self.use_sqlite(Path(self.temp_dir.name) / "kept.sqlite3")
+        for chosen in (True, False):
+            with self.subTest(chosen=chosen), patch.object(storage, "LOCAL_DB_CHOSEN", chosen):
+                self.assertIs(storage.is_persistent(), chosen)
+                self.assertIs(storage.storage_diagnostics()["persistent"], chosen)
+
+    def test_a_chosen_file_that_cannot_be_opened_is_never_replaced(self):
+        # A folder where the file should be: SQLite cannot open it.
+        self.use_sqlite(self.temp_dir.name)
+        with (
+            patch.object(storage, "LOCAL_DB_CHOSEN", True),
+            self.assertLogs("storage", level="ERROR"),
+            self.assertRaises(storage.StorageUnavailableError),
+        ):
+            storage.get_user("student@example.com")
+        self.assertIsNone(storage._local_conn)
+        self.assertEqual(storage.LOCAL_DB_PATH, Path(self.temp_dir.name))
 
 
 @unittest.skipUnless(POSTGREST_URL and POSTGREST_KEY, "set UNISTREAM_TEST_POSTGREST_URL/_KEY to run")

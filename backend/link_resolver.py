@@ -27,13 +27,21 @@ _TIMEOUT_SECONDS = 8
 _CACHE_SECONDS = 3600
 _CACHE_MAX = 512
 
-_HEADERS = {
+# A page visit, as a browser announces one. Without the Sec-Fetch lines
+# Facebook answers posts and share links with HTTP 400 (measured December
+# 2026); with them the share link redirects even without a session.
+PAGE_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
     ),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Upgrade-Insecure-Requests": "1",
 }
 
 # Facebook gives its own link-preview crawler the page metadata (og:url) even
@@ -97,7 +105,7 @@ def _link_in_page(page_url: str, text: str) -> str | None:
     return None
 
 
-def _session_cookies(url: str):
+def session_cookies(url: str):
     """The configured Facebook/Instagram session for this link, or None.
 
     From a data-centre IP, Facebook answers an anonymous share link with a
@@ -164,9 +172,9 @@ def resolve_share_url(url: str) -> str:
     current = url
     # Signed in first (when a session is configured): the dependable route
     # from a data-centre IP. The crawler pass needs no session.
-    cookies = _session_cookies(url)
-    passes = [(_HEADERS, cookies)] if cookies is not None else []
-    passes += [(_HEADERS, None), (_CRAWLER_HEADERS, None)]
+    cookies = session_cookies(url)
+    passes = [(PAGE_HEADERS, cookies)] if cookies is not None else []
+    passes += [(PAGE_HEADERS, None), (_CRAWLER_HEADERS, None)]
     for headers, pass_cookies in passes:
         try:
             current = _follow(url, headers, pass_cookies)

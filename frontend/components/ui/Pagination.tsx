@@ -35,7 +35,7 @@ function pageList(page: number, pages: number): (number | null)[] {
 
 const navButton =
   'inline-flex items-center justify-center min-w-10 h-10 px-2.5 rounded-lg border text-[13px] font-medium transition-colors ' +
-  'border-white/10 text-slate-300 hover:bg-white/[0.06] hover:text-white disabled:opacity-40 disabled:pointer-events-none'
+  'border-slate-700 text-slate-300 hover:bg-band hover:text-white disabled:opacity-40 disabled:pointer-events-none'
 
 /**
  * "Showing 26–50 of 312" summary with previous/next and page buttons.
@@ -83,7 +83,7 @@ export function Pagination({
               value={pageSize}
               disabled={disabled}
               onChange={e => onPageSizeChange(Number(e.target.value))}
-              className="h-10 rounded-lg border border-white/10 bg-page px-2 text-slate-200 outline-none focus:border-indigo-500/70"
+              className="h-10 rounded-lg border border-slate-700 bg-page px-2 text-slate-200 outline-none focus:border-indigo-400"
             >
               {pageSizeOptions.map(size => (
                 <option key={size} value={size}>
@@ -126,7 +126,7 @@ export function Pagination({
                   aria-label={`Page ${p}`}
                   aria-current={p === current ? 'page' : undefined}
                   className={`${navButton} tabular-nums ${
-                    p === current ? 'bg-indigo-500/20 border-indigo-500/40 text-white' : ''
+                    p === current ? '!border-indigo-400 bg-indigo-950 !text-indigo-400' : ''
                   }`}
                 >
                   {p}

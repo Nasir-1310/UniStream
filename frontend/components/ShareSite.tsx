@@ -16,8 +16,7 @@ const readOrigin = () => window.location.origin
 const serverOrigin = () => ''
 
 const SHARE_TEXT =
-  'পছন্দের ভিডিও, Reels, গান বা লেকচার: YouTube, Facebook ও Instagram থেকে 4K পর্যন্ত সেভ করি UniStream ' +
-  'Downloader দিয়ে, শিক্ষার্থীদের জন্য ফ্রি। তুমিও দেখো 👇'
+  'YouTube, Facebook ও Instagram-এর ভিডিও, গান আর Facebook পোস্টের ছবি নামাই UniStream দিয়ে। নতুন অ্যাকাউন্টে কিছু ক্রেডিট ফ্রি:'
 
 function isPhone(): boolean {
   return /android|iphone|ipad|ipod/i.test(navigator.userAgent)
@@ -51,34 +50,24 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
     }
   }
 
-  const option = 'flex items-center gap-3 w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 h-14 text-[15px] font-semibold text-white hover:bg-white/[0.06] transition-colors'
+  const option = 'flex h-[3.25rem] w-full items-center gap-3.5 px-4 text-left text-[15px] text-white transition-colors hover:bg-band'
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       size="sm"
-      icon={
-        <span className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-          <Share2 className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-        </span>
-      }
       title="বন্ধুদের জানান"
       description="যাদের কাজে লাগবে তাদের সাথে লিংকটা শেয়ার করুন।"
-      footer={
-        <button type="button" onClick={onClose} className="btn-secondary">
-          বন্ধ করুন
-        </button>
-      }
     >
-      <div className="grid gap-2.5">
+      <div className="rows">
         <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className={option}>
-          <WhatsAppIcon className="w-6 h-6 text-[#1fa855]" />
+          <WhatsAppIcon className="h-5 w-5 text-[#1fa855]" />
           WhatsApp
         </a>
         {phone && (
           <a href={`fb-messenger://share/?link=${encodeURIComponent(url)}`} className={option}>
-            <MessageCircle className="w-6 h-6 text-[#0084ff]" aria-hidden="true" />
+            <MessageCircle className="h-5 w-5 text-[#0084ff]" aria-hidden="true" />
             Messenger
           </a>
         )}
@@ -88,16 +77,16 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
           rel="noopener noreferrer"
           className={option}
         >
-          <Facebook className="w-6 h-6 text-[#1877f2]" aria-hidden="true" />
+          <Facebook className="h-5 w-5 text-[#1877f2]" aria-hidden="true" />
           Facebook-এ পোস্ট করুন
         </a>
         <button type="button" onClick={() => void copyLink()} className={option}>
-          <Copy className="w-6 h-6 text-slate-400" aria-hidden="true" />
+          <Copy className="h-5 w-5 text-slate-400" aria-hidden="true" />
           লিংক কপি করুন
         </button>
         {canNativeShare && (
           <button type="button" onClick={() => void nativeShare()} className={option}>
-            <Share2 className="w-6 h-6 text-slate-400" aria-hidden="true" />
+            <Share2 className="h-5 w-5 text-slate-400" aria-hidden="true" />
             অন্য অ্যাপে শেয়ার
           </button>
         )}
@@ -152,31 +141,14 @@ export function SharePrompt({ show }: { show: boolean }) {
   }
 
   return (
-    <div className="surface-card flex items-center gap-3 px-3.5 py-3 sm:px-4 fade-up">
-      <span className="w-10 h-10 flex-shrink-0 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-xl" aria-hidden="true">
-        🙌
-      </span>
-      <div className="flex-1 min-w-0">
-        <p className="text-[14px] font-semibold text-white leading-snug">কাজে লেগেছে? বন্ধুদের জানান</p>
-        <p className="text-[12.5px] leading-snug text-slate-400">এক ট্যাপে WhatsApp, Messenger বা Facebook-এ শেয়ার করুন।</p>
-      </div>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        className="btn-primary btn-sm flex-shrink-0"
-      >
-        <Share2 className="w-4 h-4" aria-hidden="true" />
+    <div className="fade-up flex items-center gap-3 rounded-xl border border-line bg-band py-2 pl-4 pr-1.5">
+      <p className="min-w-0 flex-1 text-[15px]">কাজে লেগেছে? বন্ধুদের জানান।</p>
+      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} className="btn-outline flex-shrink-0">
+        <Share2 className="h-4 w-4" aria-hidden="true" />
         শেয়ার
       </button>
-      <button
-        type="button"
-        onClick={hide}
-        aria-label="শেয়ারের প্রস্তাব লুকান"
-        className="-mr-1.5 w-9 h-9 flex-shrink-0 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-white hover:bg-white/10 transition-colors"
-      >
-        <X className="w-4 h-4" aria-hidden="true" />
+      <button type="button" onClick={hide} aria-label="শেয়ারের প্রস্তাব লুকান" className="btn-icon">
+        <X className="h-4 w-4" aria-hidden="true" />
       </button>
       <ShareDialog
         open={open}

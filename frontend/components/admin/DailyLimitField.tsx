@@ -72,16 +72,16 @@ export function DailyLimitField({
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="field-label">Daily limit</legend>
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-[#0d0f1a] p-1">
+      <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-slate-700">
         {OPTIONS.map(option => {
           const checked = value.mode === option.mode
           return (
             <label
               key={option.mode}
-              className={`relative flex min-h-10 cursor-pointer flex-col items-center justify-center rounded-lg px-1.5 py-1.5 text-center
+              className={`relative flex min-h-10 cursor-pointer flex-col items-center justify-center px-1.5 py-1.5 text-center
                 text-[13px] font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2
-                has-[:focus-visible]:outline-indigo-500/70 ${
-                  checked ? 'bg-indigo-500/20 text-white shadow-inner shadow-indigo-500/10' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+                has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-indigo-400 ${
+                  checked ? 'bg-indigo-950 text-indigo-400' : 'text-slate-300 hover:bg-band'
                 }`}
             >
               <input
@@ -94,7 +94,7 @@ export function DailyLimitField({
               />
               <span>{option.label}</span>
               {option.mode === 'default' && defaultLimit !== null && defaultLimit !== undefined && (
-                <span className="text-[11px] font-normal text-slate-500">{formatLimit(defaultLimit)}</span>
+                <span className="text-[11px] font-normal text-slate-400">{formatLimit(defaultLimit)}</span>
               )}
             </label>
           )

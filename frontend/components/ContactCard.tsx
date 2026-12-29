@@ -1,11 +1,11 @@
 // components/ContactCard.tsx
 //
-// "Contact & help": how to reach the UniStream Downloader team on WhatsApp
-// or by email. On the home page, right above the footer.
+// "Contact & help": how to reach us on WhatsApp, by phone or by email. On the home
+// page, right above the footer.
 
-import { Mail } from 'lucide-react'
-import { BrandMark } from '@/components/Brand'
-import { CONTACT, CONTACT_MAILTO } from '@/lib/contact'
+import { Fragment } from 'react'
+import { Mail, Phone } from 'lucide-react'
+import { CONTACT, CONTACT_MAILTO, OWNERS, callLink, whatsappLink } from '@/lib/contact'
 
 /** WhatsApp's mark (lucide has no brand icon for it). */
 export function WhatsAppIcon({ className = 'w-4 h-4' }: { className?: string }) {
@@ -18,44 +18,38 @@ export function WhatsAppIcon({ className = 'w-4 h-4' }: { className?: string }) 
 
 export function ContactSection() {
   return (
-    <section aria-labelledby="contact-title" id="contact" className="border-t border-white/[0.05] scroll-mt-14">
-      <div className="max-w-4xl mx-auto px-4 sm:px-8 py-14 sm:py-20">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-sky-400">যোগাযোগ ও সাহায্য</p>
-        <h2 id="contact-title" className="mt-2 text-2xl sm:text-3xl font-bold text-white">
-          কিছু বুঝতে সমস্যা? সরাসরি যোগাযোগ করুন
+    <section aria-labelledby="contact-title" id="contact" className="scroll-mt-16 border-t border-line">
+      <div className="container-page section-y lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
+        <h2 id="contact-title" className="section-title">
+          যোগাযোগ
         </h2>
-        <p className="mt-3 text-[15px] leading-relaxed text-slate-400 max-w-2xl">
-          অ্যাকাউন্ট, ডাউনলোড বা অন্য যেকোনো বিষয়ে সাহায্য লাগলে WhatsApp বা ইমেইলে লিখুন। যত দ্রুত সম্ভব উত্তর দেওয়ার চেষ্টা
-          করি।
-        </p>
-
-        <div className="mt-8 portal-card p-5 sm:p-7">
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-4 min-w-0">
-              <BrandMark className="w-16 h-16 flex-shrink-0 drop-shadow-sm" />
-              <div className="min-w-0">
-                <p className="text-[12px] font-medium text-indigo-300">সাপোর্ট টিম</p>
-                <p className="mt-0.5 text-lg font-bold text-white">{CONTACT.name}</p>
-                <p className="text-[13px] text-slate-400">{CONTACT.role}</p>
-              </div>
-            </div>
-
-            <div className="grid gap-2.5 sm:min-w-[250px]">
-              <a
-                href={CONTACT.whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary !bg-[#1fa855] hover:!bg-[#178f47]"
-                aria-label={`WhatsApp-এ মেসেজ দিন: ${CONTACT.whatsapp}`}
-              >
-                <WhatsAppIcon className="w-5 h-5" />
-                WhatsApp: {CONTACT.whatsapp}
-              </a>
-              <a href={CONTACT_MAILTO} className="btn-secondary" aria-label={`ইমেইল পাঠান: ${CONTACT.email}`}>
-                <Mail className="w-4 h-4" aria-hidden="true" />
-                <span className="break-all">{CONTACT.email}</span>
-              </a>
-            </div>
+        <div className="mt-3 lg:mt-1">
+          <p className="max-w-xl text-base leading-relaxed">
+            অ্যাকাউন্ট, পেমেন্ট বা ডাউনলোড নিয়ে সমস্যা হলে লিখুন বা কল করুন, আমরা নিজেরাই উত্তর দিই।
+          </p>
+          <div className="mt-5 grid max-w-2xl gap-2.5 sm:grid-cols-2">
+            <a href={CONTACT.whatsappLink} target="_blank" rel="noopener noreferrer" className="btn-secondary" aria-label={`WhatsApp-এ মেসেজ দিন: ${CONTACT.whatsapp}`}>
+              <WhatsAppIcon className="h-5 w-5 text-[#1fa855]" />
+              {CONTACT.whatsapp}
+            </a>
+            {OWNERS.map(({ phone }) =>
+              phone ? (
+                <Fragment key={phone}>
+                  <a href={whatsappLink(phone)} target="_blank" rel="noopener noreferrer" className="btn-secondary" aria-label={`WhatsApp-এ মেসেজ দিন: ${phone}`}>
+                    <WhatsAppIcon className="h-5 w-5 text-[#1fa855]" />
+                    {phone}
+                  </a>
+                  <a href={callLink(phone)} className="btn-secondary">
+                    <Phone className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
+                    কল করুন: {phone}
+                  </a>
+                </Fragment>
+              ) : null,
+            )}
+            <a href={CONTACT_MAILTO} className="btn-secondary max-sm:px-3" aria-label={`ইমেইল পাঠান: ${CONTACT.email}`}>
+              <Mail className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
+              <span className="[overflow-wrap:anywhere]">{CONTACT.email}</span>
+            </a>
           </div>
         </div>
       </div>

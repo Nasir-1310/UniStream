@@ -82,6 +82,7 @@ first site's Vercel project, which is connected to the same repository, stays
 as it is. From `frontend/`, linked to the `unistream-bd` project:
 
 ```sh
+npx vercel link --project unistream-bd   # once; do not connect the Git repository
 npx vercel deploy --prod
 ```
 
@@ -138,10 +139,18 @@ Measured on Standard_B2ats_v2 (2 vCPU, 1 GB RAM, 2 GB swap):
 
 Raise both on a VM with more RAM and vCPUs.
 
-## Facebook photos
+## What Facebook and YouTube give this server
 
 Facebook shows this server posts and photo sets, but asks it to sign in for the
 page of a single photo. So the first 24 photos of a post arrive, which is all of
 them for most posts, and the site says so when there are more. The browser
 extension is not affected. A throwaway account's cookies in
 `FACEBOOK_COOKIES_BASE64` lift the limit; Facebook may close such an account.
+
+Reels and public videos download. Some videos inside posts are for signed-in
+people only when the request comes from a data centre; the site then says that
+Facebook is limiting the server.
+
+YouTube goes through the WARP tunnel, which is up about ten seconds after the
+API starts. A YouTube link in those seconds can fail once ("confirm it is not a
+bot"); trying again works.

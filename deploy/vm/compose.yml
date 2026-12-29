@@ -1,6 +1,6 @@
 # UniStream Downloader API on a single Linux VM: the API container behind Caddy,
 # which gets and renews the HTTPS certificate for DOMAIN by itself.
-# Run through deploy.sh (it sets DOMAIN and COMMIT).
+# Run through deploy.sh (it sets DOMAIN, PROXY_KEY and COMMIT).
 
 services:
   api:
@@ -8,11 +8,15 @@ services:
       context: ../../backend
       args:
         COMMIT: ${COMMIT:-local}
-    # Secrets and settings (SUPABASE_*, AUTH_SECRET, cookies...), chmod 600.
+    # Secrets and settings (AUTH_SECRET, LOCAL_DB_PATH or SUPABASE_*, cookies...), chmod 600.
     env_file: /opt/unistream/app.env
     restart: unless-stopped
     expose:
       - "8000"
+    volumes:
+      # Accounts, credits and payments when LOCAL_DB_PATH=/data/unistream.sqlite3,
+      # and their daily copies. Outlives the container; never "down -v".
+      - api_data:/data
     logging:
       driver: json-file
       options:
@@ -29,6 +33,7 @@ services:
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN, e.g. in /opt/unistream/domain}
+      PROXY_KEY: ${PROXY_KEY:?start this with deploy.sh}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -40,5 +45,6 @@ services:
         max-file: "3"
 
 volumes:
+  api_data:
   caddy_data:
   caddy_config:

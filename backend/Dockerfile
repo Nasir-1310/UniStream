@@ -17,7 +17,8 @@ COPY . .
 ARG COMMIT=local
 RUN echo "$COMMIT" > .commit
 
-RUN useradd -m -u 1000 app && chown -R app /app
+# /data: the SQLite database on a volume (LOCAL_DB_PATH, see deploy/vm).
+RUN useradd -m -u 1000 app && mkdir -m 700 /data && chown -R app /app /data
 USER app
 ENV PYTHONUNBUFFERED=1 PORT=8000
 EXPOSE 8000

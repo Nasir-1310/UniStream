@@ -1,8 +1,12 @@
 # UniStream Downloader
 
-> A video downloader for university students: **YouTube · Facebook · Instagram**.
-> Access is approved by an admin, every account has a password and a fair daily
-> download limit, and the admin panel shows who downloaded what.
+> A video and photo downloader for university students: **YouTube · Facebook ·
+> Instagram** videos, and the photos of Facebook posts and albums.
+> Access is approved by an admin, downloads are paid with credits that users top
+> up by bKash, and the admin panel shows who downloaded, spent and paid what.
+
+Founded and owned by **Md Nasir Uddin** and **Md Mostafizur Rahaman**, students
+of the Institute of Information Technology (IIT), University of Dhaka.
 
 ---
 
@@ -14,16 +18,27 @@
 - **Sign in with email or phone** (Bangladeshi numbers in any common format:
   `017XXXXXXXX`, `8801…`, `+880 17…`) plus the password. Users change their
   password on the Account page and can reset a forgotten one by email.
-- **Daily download limit** (4 videos/day by default). The admin can change the
-  default or give one user a custom or unlimited limit. Only completed downloads
-  count, and the count resets at midnight Bangladesh time. Unlimited accounts
-  (`daily_limit = -1`) are ready for a future paid plan.
+- **Credits**: every new account gets 50 free. 10 taka buys 100 more, sent to
+  your bKash number and approved in the admin panel. A download is paid when it
+  completes. All prices can be changed in the panel ([Credits](#credits-and-bkash)).
+- **Daily download limit** instead, when credits are switched off (4 videos/day
+  by default, or a custom or unlimited limit for one user). Only completed
+  downloads count, and the count resets at midnight Bangladesh time.
 - **Multi-resolution downloads** (up to 4K where available, MP3 audio) with live
   progress.
-- **Admin dashboard**: overview with stats and a 14-day chart; users (search,
-  filters, bulk approve/block/delete, edit, limits, send a new password, reset
-  today's usage); download logs (filters, delete one, delete selected, purge old
-  logs, CSV export); settings (default limit, email status and a test email);
+- **Facebook photos**: a link to a public post, photo, album or group post lists
+  every photo in the largest size Facebook has (up to 100 per link), to save as
+  separate files, one ZIP or one PDF. Videos in the same post open in the video
+  downloader. Photos do not count toward the daily limit.
+- **Installs as an app** with one press on Android and desktop (Chrome, Edge,
+  Samsung Internet). It needs HTTPS or `localhost`. iPhones have no install
+  button for websites, so the page shows the three taps in Safari.
+- **Admin dashboard**: overview (users, downloads, credits used, taka received,
+  14-day charts, top users); users with their downloads, credits and payments
+  (search, filters, bulk approve/block/delete, edit, add or take credits, send a
+  new password); payments to approve or reject; download history (filters, delete
+  one, delete selected, purge old entries, CSV export); feedback; settings
+  (prices and bKash number, email status and a test email, admin account);
   system (database status with the upgrade script, storage and YouTube checks).
 
 ---
@@ -32,20 +47,34 @@
 
 ```
 UniStream/
-├── backend/                     FastAPI + yt-dlp (Render)
+├── backend/                     FastAPI + yt-dlp (Docker, or Render)
 │   ├── main.py                  App, CORS, error handlers, /video-info
 │   ├── dependencies.py          Session/admin guards, quotas, download slots
+│   ├── credits.py               Prices, and what a download costs
+│   ├── credit_store.py          Balances, ledger and bKash payments
+│   ├── analysis_gate.py         Queue for lookups (videos, posts, albums)
 │   ├── routers/
 │   │   ├── auth.py              /auth/*  register, login, reset, change password
 │   │   ├── admin.py             /admin/* dashboard, users, logs, settings
-│   │   └── download.py          /download/progress (SSE) and /download/file
+│   │   ├── admin_credits.py     /admin/* prices, payments, one user's credits
+│   │   ├── credits.py           /credits/* balance, history, reporting a payment
+│   │   ├── download.py          /download/progress (SSE) and /download/file
+│   │   └── photos.py            /photos (progress as JSON lines) and /photos/saved
+│   ├── facebook_links.py        What kind of Facebook link is this?
+│   ├── facebook_pages.py        Reads the photos out of a Facebook page
+│   ├── facebook_photos.py       Walks a post or album until it is complete
 │   ├── security.py              Validation, password hashing, tokens, rate limits
 │   ├── email_service.py         Brevo / Resend / SMTP emails
-│   ├── storage.py               Supabase (production) or SQLite (local)
+│   ├── storage.py               Supabase, or SQLite in one file
+│   ├── backup.py                Nightly copy of the SQLite file
 │   ├── yt_dlp_config.py         YouTube extraction strategy
 │   ├── sql/migration_v2.sql     Copy of the upgrade script the admin panel shows
 │   └── tests/                   Unit and end-to-end tests (offline)
 ├── frontend/                    Next.js + Tailwind (Vercel)
+│   ├── lib/photos/              Fetches photos; makes ZIP and PDF files in the browser
+│   └── tests/                   Tests for lib/photos (npm test)
+├── deploy/vm/                   The API on a Linux VM: Docker, Caddy, settings
+├── extension/                   Browser extension (Chrome, Edge, Firefox)
 ├── supabase_schema.sql          Full schema for a NEW Supabase project
 ├── supabase_migration_v2.sql    Upgrade for an EXISTING (v1) project
 └── render.yaml                  Render blueprint
@@ -70,6 +99,40 @@ number from 0 to 10000, or *Unlimited*. A download counts when it completes;
 analysing a video is free but limited to 40 per hour per user. Each account
 can run 2 downloads at once, and in-progress downloads are reserved against the
 limit, so starting several at once never goes over it.
+
+### Credits and bKash
+
+Credits are on by default. The first prices, all of them editable under
+**Settings → Credits and bKash**:
+
+| | |
+|---|---|
+| New account | 50 credits, once, when it is approved (an account from before: at its next use) |
+| 1 taka | 10 credits, 10 taka at least |
+| Video or MP3 | 10 credits for every 2 minutes begun, the same for every quality |
+| Photos, ZIP or PDF | 10 credits for every 50 photos begun |
+| Looking up a link; failed or cancelled downloads | free |
+
+**Before anyone can pay**, enter your own bKash number there. Until then the
+site tells users to write on WhatsApp instead.
+
+1. The user sends the money with *Send Money* in the bKash app and enters the
+   amount, their number and the TrxID on `/credits` (or in the dialog that opens
+   when a download costs more than they have).
+2. The payment waits under **Payments**. Find the TrxID in your own bKash app,
+   compare the amount, then approve it (the credits are added at once) or reject
+   it with a reason the user can read. The amount can be corrected.
+3. A TrxID is accepted once. One user can have 3 payments waiting.
+
+This does not talk to bKash. Checking payments automatically needs a bKash
+merchant account and its API.
+
+Every change of a balance is a line in a ledger that the user (`/credits`) and
+the admin (user → **Credits**) can read. Two downloads at once can't spend the
+same credits. Photos are paid before they are fetched, because the browser gets
+them straight from Facebook; what could not be saved is paid back.
+
+**Switching credits off** brings the daily limits back. Balances are kept.
 
 ### The admin account
 
@@ -96,6 +159,9 @@ stored in the database (`app_settings`: `admin_username` and an scrypt
 | Change password | 5 attempts per 15 min per user |
 | Analyse a video | 40 per hour per user |
 | Start a download (ticket) | 30 per hour per user |
+| Look up a post's photos | 40 per hour per user |
+| Look up a whole album | 8 per hour per user |
+| Report saved photos | 200 per hour per user |
 | All sign-in style requests (`POST /auth/*`, admin sign-in) | 300 per 15 min per IP |
 | Admin sign-in | 5 failed attempts per 15 min per IP; 5 attempts per 15 min per username |
 | Admin change password | 5 wrong current passwords per 15 min |
@@ -106,7 +172,9 @@ carrier can share one public IP, so they only stop floods. The per-account
 sign-in limit is what stops password guessing. The client IP is read from the
 first `X-Forwarded-For` entry; Vercel's `/api` rewrite and Render both pass
 the visitor's IP there. If you add another proxy in front, make sure it
-forwards that header too, otherwise every visitor shares one limit. If a class
+forwards that header too, otherwise every visitor shares one limit. (On the VM,
+Caddy believes it only from the website, which proves itself with
+`API_PROXY_KEY`.) If a class
 still hits the sign-up limit, add the users from **Admin → Users → Add user**.
 
 Run the API with a **single worker** (the default start command): limits and
@@ -115,6 +183,11 @@ download reservations are kept in memory.
 ---
 
 ## Deployment
+
+The site at **unistream-bd.vercel.app** runs its API on a small Azure VM and
+keeps its accounts in a SQLite file there: [deploy/vm](deploy/vm/README.md)
+replaces Steps 1 and 3. The steps below are the all-free way with Supabase and
+Render.
 
 ### Step 1 — Supabase database (free)
 
@@ -126,6 +199,9 @@ download reservations are kept in memory.
      identifiers, and is safe to run again. Until it has run, the admin panel
      shows **Database upgrade required** together with the script and a copy
      button.
+   - **Updating a live site to the version with credits:** run
+     `supabase_migration_v2.sql` again *before* deploying the new backend. It only
+     adds columns, tables and functions, so the old version keeps working.
 3. From **Settings → API** copy the `Project URL` (`SUPABASE_URL`) and the
    `service_role` secret (`SUPABASE_SERVICE_KEY`). Row Level Security is on with
    no policies, so only the backend (service role) can read the tables.
@@ -262,7 +338,8 @@ API, and may refuse them entirely. If the YouTube check lists no heights for
 2. **Overview → system warnings** must be clear: database ready, email
    configured, `AUTH_SECRET` set.
 3. **Settings → Send test email** to your own address.
-4. Set the default daily limit (4 by default).
+4. **Settings → Credits and bKash**: enter your bKash number and check the
+   prices. (Or switch credits off and set the default daily limit.)
 5. Request access from the landing page with a test account, approve it, and
    sign in with the emailed password.
 
@@ -273,8 +350,9 @@ API, and may refuse them entirely. If the YouTube check lists no heights for
 | Route | Purpose |
 |---|---|
 | `/` | Landing page: sign in or request access, how it works, FAQ |
-| `/download` | Paste a link, choose a quality, download with live progress |
-| `/account` | Profile, today's usage, change password |
+| `/download` | Paste a link, choose a quality or photos, download with live progress |
+| `/credits` | Balance, top-up by bKash, prices, every change so far |
+| `/account` | Profile, credits or today's usage, change password |
 | `/forgot-password`, `/reset-password` | Reset a forgotten password by email |
 | `/terms`, `/privacy` | Terms of use and privacy policy |
 | `/admin` | Admin dashboard (admin username and password) |
@@ -300,6 +378,12 @@ take `Authorization: Bearer <admin token>` from `/admin/auth/login`, or the
 | `POST` | `/download/ticket` | Step 1 of a download (`url`, `format_id`, `ext`, `height?`, `source?`): checks the link and today's limit and returns `{"ticket", "expires_in": 60}`, a single-use ticket |
 | `GET` | `/download/progress?ticket=` | SSE download progress; refusals arrive as an `error` event with `code` = `auth`, `limit`, `platform` or `busy` |
 | `GET` | `/download/file` | Fetch the finished file (token valid for 10 minutes; Android Chrome fetches it again after asking to save) |
+| `POST` | `/photos` | The photos of a Facebook post, photo or album (`url`, `whole_album?`) as JSON lines: `queued`, `collecting` (`found`, `ready`, `expected`), then `complete` with the `result`, or `error` with a `code` |
+| `POST` | `/photos/charge` | Pay for photos about to be saved (`url`, `count`, `format`, …) → `{"charge", "charged", "balance"}`; `402` when the credits don't suffice |
+| `GET` | `/credits/prices` | The prices (public) |
+| `GET` | `/credits`, `/credits/history` | Balance, recent payments and prices; every change of the balance |
+| `POST` | `/credits/topups` | Report a bKash payment (`taka`, `sender`, `trx_id`) |
+| `POST` | `/photos/saved` | The page saved photos of an earlier lookup (`url`, `whole_album?`, `count`, `format` = `photo`, `files`, `zip` or `pdf`, `size?`, `charge?`): written to the download log, and what was paid for more photos than that is paid back |
 | `POST` | `/admin/auth/login` | Admin sign-in (`username`, `password`, `remember?`) → `{"token", "username", "must_change_password", "expires_at"}` |
 | `GET` | `/admin/auth/me` | Signed-in admin, whether a new password is required, recovery mode |
 | `POST` | `/admin/auth/change-credentials` | New admin password (and optionally username); other admin sessions end |
@@ -316,6 +400,11 @@ take `Authorization: Bearer <admin token>` from `/admin/auth/login`, or the
 | `POST` | `/admin/logs/delete` | Delete up to 500 selected logs |
 | `POST` | `/admin/logs/purge` | Delete logs older than N days, before a date, or all |
 | `GET` | `/admin/logs/export` | CSV export (Excel-ready, up to 50,000 rows) |
+| `GET` | `/admin/credits` | Credits used and taka received: totals, by day, top users |
+| `PUT` | `/admin/credits/rules` | Prices, free credits, bKash number, credits on or off |
+| `GET` | `/admin/topups` | Payments (status, user, search) |
+| `POST` | `/admin/topups/{id}/approve`, `/reject` | Add the credits (`taka?` corrects the amount) / refuse (`note?`) |
+| `GET`/`POST` | `/admin/users/{id}/credits` | One account's ledger / add or take credits (`amount`, `note?`) |
 | `GET`/`PUT` | `/admin/settings` | Default daily limit, email and security status |
 | `POST` | `/admin/email/test` | Send a test email |
 | `GET` | `/admin/schema` | Database status and the upgrade script |
@@ -353,6 +442,10 @@ Interactive docs: `http://localhost:8000/docs`.
   (`https://youtube.com@evil.example`), backslashes, IP addresses, unusual
   ports and encoded host names are refused. This also keeps the server from
   being pointed at other hosts through yt-dlp.
+- The photo reader opens nothing but Facebook's own pages, and follows
+  redirects only within Facebook. Photo files go from Facebook's file servers
+  straight to the visitor's browser, never through this server: that is why the
+  site's Content-Security-Policy lets pages load from `https://*.fbcdn.net`.
 - Every request field has a maximum length (name 80, email 254, phone 20,
   note 300, link 2048, passwords 128, ids 64, lists bounded), unknown fields
   are refused, and request bodies over 1 MB are rejected.
@@ -387,25 +480,29 @@ uvicorn main:app --reload
 # Admin dashboard: http://localhost:3000/admin, username "admin",
 # password "local-admin-secret", then choose your own.
 
-# Tests (offline: email and yt-dlp are faked)
+# Tests (offline: email, yt-dlp and Facebook are faked)
 for t in tests/test_*.py; do PYTHONPATH=. python $t || echo FAIL $t; done
 
 # Frontend (new terminal)
 cd frontend
 npm install
 npm run dev
+
+# Tests for the photo files (names, ZIP, PDF, fetching)
+npm test
 ```
 
 - App: http://localhost:3000, API docs: http://localhost:8000/docs
 - With `STORAGE_BACKEND=sqlite` the data lives in `backend/unistream_local.sqlite3`
-  (upgraded in place automatically). With `EMAIL_PROVIDER=none`, approvals show
-  the temporary password in the admin panel instead of emailing it.
+  (made on the first start, upgraded in place, never committed). `LOCAL_DB_PATH`
+  puts it elsewhere, e.g. on a server's permanent disk. With `EMAIL_PROVIDER=none`,
+  approvals show the temporary password in the admin panel instead of emailing it.
 - On Windows, `start.bat` starts both servers.
 
 ---
 
 ## Roadmap
 
-- [ ] Premium plan with unlimited downloads (accounts already support `daily_limit = -1`)
+- [ ] Automatic bKash payments (needs a merchant account)
 - [ ] Facebook closed groups / Instagram private videos (cookie support)
 - [ ] More platforms once demand is clear

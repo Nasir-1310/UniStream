@@ -48,9 +48,10 @@ function contentSecurityPolicy() {
     // Video thumbnails come from many platform CDNs.
     'img-src': ["'self'", 'https:', 'data:', 'blob:'],
     // /api goes through the same-origin rewrite; the download progress stream
-    // (EventSource) and the YouTube check connect to FastAPI directly. Dev
-    // adds websockets for hot reload.
-    'connect-src': ["'self'", ...(backend ? [backend] : []), ...(isDev ? ['ws:', 'wss:'] : [])],
+    // (EventSource), the photo lookup and the YouTube check connect to FastAPI
+    // directly. Photos are fetched from Facebook's file servers. Dev adds
+    // websockets for hot reload.
+    'connect-src': ["'self'", ...(backend ? [backend] : []), 'https://*.fbcdn.net', ...(isDev ? ['ws:', 'wss:'] : [])],
     // Only the API, for the hidden frame that saves a finished download.
     'frame-src': backend ? [backend] : ["'none'"],
     'object-src': ["'none'"],
@@ -101,11 +102,17 @@ const nextConfig = {
   },
   async rewrites() {
     const backendUrl = resolveBackendOrigin()
+    // With the key from the API's server in the path, that server knows the
+    // request comes from this site and believes the visitor's address in it.
+    // Without it, everyone would share this site's rate limits
+    // (deploy/vm/Caddyfile). The browser never sees this path.
+    const key = (process.env.API_PROXY_KEY || '').trim()
+    const prefix = key ? `/_website/${encodeURIComponent(key)}` : ''
 
     return [
       {
         source: '/api/:path*',
-        destination: `${backendUrl}/:path*`,
+        destination: `${backendUrl}${prefix}/:path*`,
       },
     ]
   },

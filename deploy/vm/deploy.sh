@@ -10,14 +10,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 git pull --ff-only
+. deploy/vm/env.sh
 
-export COMMIT
-COMMIT="$(git rev-parse HEAD)"
-# One or more host names, separated by spaces, commas or new lines; Caddy
-# wants them as "a.example, b.example".
-export DOMAIN
-DOMAIN="$(tr ',\n' '  ' < /opt/unistream/domain | xargs | sed 's/ /, /g')"
-
-docker compose -f deploy/vm/compose.yml -p unistream up -d --build
+compose up -d --build
 docker image prune -f >/dev/null
-docker compose -f deploy/vm/compose.yml -p unistream ps
+
+# Every night at 04:17 in Dhaka: copy the SQLite database (backend/backup.py).
+printf '%s\n' '17 22 * * * root docker exec unistream-api-1 python backup.py >/dev/null 2>&1' \
+  | sudo tee /etc/cron.d/unistream-backup >/dev/null
+
+compose ps

@@ -1,9 +1,23 @@
 # HTTPS in front of the API. Caddy obtains and renews the certificate for
 # {$DOMAIN} (Let's Encrypt) as long as ports 80 and 443 reach this VM.
 {$DOMAIN} {
-	reverse_proxy api:8000 {
-		# Download progress is a Server-Sent Events stream: pass every
-		# event on at once instead of buffering it.
-		flush_interval -1
+	# The website's own server (the /api rewrite in frontend/next.config.js)
+	# puts PROXY_KEY in the path. Its requests carry the visitor's address in
+	# X-Forwarded-For, which the API's rate limits need. For everyone else
+	# Caddy writes the address it sees there, so nobody can make one up.
+	@website path /_website/{$PROXY_KEY} /_website/{$PROXY_KEY}/*
+	handle @website {
+		uri strip_prefix /_website/{$PROXY_KEY}
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+		}
+	}
+
+	handle {
+		reverse_proxy api:8000 {
+			# Download progress is a Server-Sent Events stream: pass every
+			# event on at once instead of buffering it.
+			flush_interval -1
+		}
 	}
 }

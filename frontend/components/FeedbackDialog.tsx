@@ -26,15 +26,15 @@ export interface FeedbackDialogProps {
 }
 
 const KINDS: { id: FeedbackKind; label: string; hint: string; Icon: typeof Bug }[] = [
-  { id: 'problem', label: 'সমস্যা', hint: 'ডাউনলোড ব্যর্থ হয়েছে বা কিছু কাজ করেনি।', Icon: Bug },
-  { id: 'feedback', label: 'মতামত', hint: 'কী ভালো লেগেছে বা কী আরও ভালো হতে পারে।', Icon: MessageSquare },
-  { id: 'idea', label: 'আইডিয়া', hint: 'যে ফিচার বা সাইট আমরা যোগ করতে পারি।', Icon: Lightbulb },
+  { id: 'problem', label: 'Report', hint: 'Download ব্যর্থ হয়েছে বা কিছু কাজ করেনি।', Icon: Bug },
+  { id: 'feedback', label: 'Feedback', hint: 'কী ভালো লেগেছে বা কী আরও ভালো হতে পারে।', Icon: MessageSquare },
+  { id: 'idea', label: 'Idea', hint: 'যে ফিচার বা সাইট আমরা যোগ করতে পারি।', Icon: Lightbulb },
 ]
 
 const PLACEHOLDERS: Record<FeedbackKind, string> = {
-  problem: 'কী হয়েছিল? যেমন: “4K ডাউনলোড 99%-এ এসে merging-এর সময় থেমে গেছে।”',
-  feedback: 'কী ভালো লেগেছে, আর কী আরও ভালো হতে পারে?',
-  idea: 'UniStream Downloader-এ আর কী চান?',
+  problem: 'কী হয়েছিল? যেমন: “4K Download 99%-এ এসে merging-এর সময় থেমে গেছে।”',
+  feedback: 'কী ভালো লেগেছে এবং কী আরও ভালো হতে পারে?',
+  idea: 'UniStream Downloader-এ আপনি আর কোন ফিচার চান?',
 }
 
 const MAX_MESSAGE = 2000
@@ -66,7 +66,7 @@ export function FeedbackDialog({ open, onClose, prefill }: FeedbackDialogProps) 
     setSending(true)
     try {
       await sendFeedback({ kind, message: text, url: url.trim() || null, details: details || null })
-      toast.success(kind === 'problem' ? 'সমস্যাটি জানানো হয়েছে' : 'মতামতের জন্য ধন্যবাদ', {
+      toast.success(kind === 'problem' ? 'Report পাঠানো হয়েছে' : 'মতামতের জন্য ধন্যবাদ', {
         description: 'আপনার বার্তা UniStream টিমের কাছে পৌঁছেছে। আমরা প্রতিটি বার্তা পড়ি।',
       })
       onClose()
@@ -83,7 +83,7 @@ export function FeedbackDialog({ open, onClose, prefill }: FeedbackDialogProps) 
       onClose={onClose}
       dismissible={!sending}
       size="lg"
-      title="সমস্যা জানান বা মতামত দিন"
+      title="Report ও Feedback"
       description="আমরা প্রতিটি বার্তা পড়ি।"
       footer={
         <>
@@ -153,7 +153,7 @@ export function FeedbackDialog({ open, onClose, prefill }: FeedbackDialogProps) 
           />
         </Field>
 
-        <Field htmlFor="feedback-url" label="ভিডিও বা ছবির লিংক" optional hint="ডাউনলোডের সমস্যাটি খুঁজে বের করতে সাহায্য করে।">
+        <Field htmlFor="feedback-url" label="Video বা ছবির Link" optional hint="Download-এর সমস্যাটি খুঁজে বের করতে সাহায্য করে।">
           <input
             id="feedback-url"
             type="url"

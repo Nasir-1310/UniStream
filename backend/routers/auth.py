@@ -256,13 +256,13 @@ def register(body: RegisterRequest, request: Request):
     if not (body.email and email_service.enabled()):
         return {
             "message": (
-                "Request received. An administrator will review it and send your "
+                "Request received. Our team will review it and send your "
                 "password to your phone (WhatsApp) once it's approved."
             ),
         }
     return {
         "message": (
-            "Request received. An administrator will review it, and you'll get "
+            "Request received. Our team will review it, and you'll get "
             "your password by email once it's approved. Check your spam folder too."
         ),
     }

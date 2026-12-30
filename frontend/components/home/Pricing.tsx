@@ -12,19 +12,19 @@ const DOWN = 'whitespace-nowrap !text-right tabular-nums'
 
 export function PriceTable({ rules }: { rules: CreditRules }) {
   const rows: [string, string, number][] = [
-    [`প্রতি ${rules.video_minutes} মিনিট ভিডিও বা MP3`, 'যেকোনো কোয়ালিটি, 4K-ও একই', rules.video_credits],
-    [`প্রতি ${rules.photo_pages}টি ছবি বা PDF পেজ`, 'আলাদা ফাইল, ZIP বা PDF', rules.photo_credits],
+    [`Video / MP3, প্রতি ${rules.video_minutes} মিনিট`, 'দৈর্ঘ্য অনুযায়ী আনুপাতিক হারে, সব Quality-তে একই মূল্য', rules.video_credits],
+    [`Photo / PDF, প্রতি ${rules.photo_pages}টি`, 'আলাদা File, ZIP অথবা PDF', rules.photo_credits],
   ]
   return (
     <table className="table-plain">
       <thead>
         <tr>
-          <th scope="col">ডাউনলোড</th>
+          <th scope="col">Download</th>
           <th scope="col" className={DOWN}>
-            ক্রেডিট
+            Credit
           </th>
           <th scope="col" className={DOWN}>
-            টাকা
+            BDT
           </th>
         </tr>
       </thead>
@@ -41,10 +41,10 @@ export function PriceTable({ rules }: { rules: CreditRules }) {
         ))}
         <tr>
           <td>
-            <span className="font-medium text-white">লিংক দেখা, বাতিল বা ব্যর্থ ডাউনলোড</span>
+            <span className="font-medium text-white">Preview, বাতিল বা অসম্পূর্ণ Download</span>
           </td>
           <td className={`${DOWN} text-white`}>0</td>
-          <td className={`${DOWN} text-white`}>ফ্রি</td>
+          <td className={`${DOWN} text-white`}>Free</td>
         </tr>
       </tbody>
     </table>
@@ -52,8 +52,8 @@ export function PriceTable({ rules }: { rules: CreditRules }) {
 }
 
 const KINDS = {
-  video: { label: 'ভিডিও', unit: 'মিনিট', max: 180, start: 12 },
-  photo: { label: 'ছবি / PDF', unit: 'টি ছবি', max: 300, start: 40 },
+  video: { label: 'Video', unit: 'মিনিট', max: 180, start: 12 },
+  photo: { label: 'Photo / PDF', unit: 'টি ছবি', max: 300, start: 40 },
 } as const
 
 /** "How much for a video of n minutes?" */
@@ -67,8 +67,8 @@ export function PriceCalculator({ rules = DEFAULT_RULES }: { rules?: CreditRules
 
   return (
     <div className="surface-card p-5 sm:p-6">
-      <h3 className="text-base font-semibold text-white">কত লাগবে?</h3>
-      <div role="group" aria-label="কী নামাবেন" className="tabs mt-1">
+      <h3 className="text-base font-semibold text-white">Price Calculator</h3>
+      <div role="group" aria-label="Download-এর ধরন" className="tabs mt-1">
         {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map(key => (
           <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)}>
             {KINDS[key].label}
@@ -76,7 +76,7 @@ export function PriceCalculator({ rules = DEFAULT_RULES }: { rules?: CreditRules
         ))}
       </div>
       <label htmlFor={id} className="mt-5 flex items-baseline justify-between text-sm text-slate-400">
-        <span>{kind === 'video' ? 'ভিডিওর দৈর্ঘ্য' : 'কয়টি ছবি'}</span>
+        <span>{kind === 'video' ? 'Video-র দৈর্ঘ্য' : 'ছবির সংখ্যা'}</span>
         <span className="text-base font-semibold tabular-nums text-white">
           {amount}
           {kind === 'video' ? ' ' : ''}
@@ -108,23 +108,24 @@ export function PricingSection({ rules }: { rules: CreditRules }) {
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-20">
           <div>
             <h2 id="price-title" className="section-title">
-              দাম
+              Pricing
             </h2>
             <p className="mt-3 max-w-xl text-base leading-relaxed">
               {free > 0 && (
                 <>
-                  নতুন অ্যাকাউন্টে <strong className="font-semibold text-white">{creditsBn(free)}</strong> ফ্রি।{' '}
+                  প্রতিটি নতুন Account-এ <strong className="font-semibold text-white">{creditsBn(free)}</strong> Free।{' '}
                 </>
               )}
-              এরপর যতটুকু নামাবেন ততটুকুর দাম। {takaOf(rules, rules.credits_per_taka * rules.min_topup_taka)} ={' '}
-              {creditsBn(rules.credits_per_taka * rules.min_topup_taka)}, কোনো মাসিক ফি নেই, মেয়াদও নেই।
+              bKash-এ {takaOf(rules, rules.credits_per_taka * rules.min_topup_taka)} Send Money করলে পাবেন{' '}
+              <strong className="font-semibold text-white">{creditsBn(rules.credits_per_taka * rules.min_topup_taka)}</strong>।
+              কোনো মাসিক চার্জ নেই, Credit-এর কোনো মেয়াদও নেই।
             </p>
             <div className="mt-6">
               <PriceTable rules={rules} />
             </div>
             <p className="mt-6 border-t border-line pt-5 text-[15px] leading-relaxed">
-              <strong className="font-semibold text-white">টাকা ভরা:</strong> আমাদের বিকাশ নম্বরে Send Money করে TrxID জমা দিন।
-              অ্যাডমিন মিলিয়ে দেখলে অ্যাকাউন্টে ক্রেডিট যোগ হয়।
+              <strong className="font-semibold text-white">Recharge:</strong> আমাদের bKash নম্বরে Send Money করে TrxID জমা দিন।
+              Payment যাচাইয়ের পর Credit আপনার Account-এ যুক্ত হবে।
             </p>
           </div>
           <div className="lg:pt-2">

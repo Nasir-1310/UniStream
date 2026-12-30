@@ -80,13 +80,13 @@ export default function HomePage() {
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-20">
             <div className="lg:pt-3">
               <h2 id="start-title" className="section-title">
-                অ্যাকাউন্ট খুলে শুরু করুন
+                আপনার Account দিয়ে শুরু করুন
               </h2>
               <p className="mt-3 max-w-lg text-base leading-relaxed">
-                লিংক পেস্ট করলেই কী কী নামানো যায় দেখা যাবে। ফাইল সেভ হবে আপনার ফোনে বা কম্পিউটারে।
+                Sign in করে Video বা Post-এর Link দিন, পছন্দের Quality নির্বাচন করুন এবং File সরাসরি আপনার ডিভাইসে Save করুন।
               </p>
               <div className="mt-6">
-                <TutorialButton tutorial={SIGN_IN_TUTORIAL} label="ব্যবহারের নিয়ম" className="btn-secondary" />
+                <TutorialButton tutorial={SIGN_IN_TUTORIAL} label="How it works" className="btn-secondary" />
               </div>
               <Facts rules={rules} />
             </div>
@@ -116,7 +116,7 @@ export default function HomePage() {
         <ContactSection />
       </main>
 
-      <Footer showAdminLink />
+      <Footer />
     </div>
   )
 }
@@ -125,13 +125,13 @@ export default function HomePage() {
 function Facts({ rules }: { rules: CreditRules }) {
   const facts: [string, string][] = rules.enabled
     ? [
-        ['নতুন অ্যাকাউন্টে', `${creditsBn(rules.free_credits)} ফ্রি`],
-        ['এরপর', `${takaOf(rules, rules.credits_per_taka * rules.min_topup_taka)} দিলে ${creditsBn(rules.credits_per_taka * rules.min_topup_taka)}, বিকাশে`],
-        ['বিজ্ঞাপন', 'নেই'],
+        ['Welcome Credit', `${creditsBn(rules.free_credits)} Free`],
+        ['bKash Recharge', `${takaOf(rules, rules.credits_per_taka * rules.min_topup_taka)} = ${creditsBn(rules.credits_per_taka * rules.min_topup_taka)}`],
+        ['অভিজ্ঞতা', 'সম্পূর্ণ বিজ্ঞাপনমুক্ত'],
       ]
     : [
-        ['খরচ', 'ফ্রি'],
-        ['বিজ্ঞাপন', 'নেই'],
+        ['মূল্য', 'Free'],
+        ['অভিজ্ঞতা', 'সম্পূর্ণ বিজ্ঞাপনমুক্ত'],
       ]
   return (
     <dl className="mt-9 max-w-lg text-[15px] sm:mt-12">
@@ -151,10 +151,10 @@ function PreviewSection() {
     <section aria-labelledby="preview-title" className="border-t border-line bg-band">
       <div className="container-page section-y">
         <h2 id="preview-title" className="section-title">
-          লিংক দিলে যা দেখবেন
+          সব Quality এক তালিকায়
         </h2>
         <p className="mt-3 max-w-xl text-base leading-relaxed">
-          ভিডিওতে যত কোয়ালিটি আছে সব, ফাইলের সাইজসহ। যেটা দরকার সেটার পাশে ডাউনলোড চাপুন।
+          প্রতিটি Video-র সব Quality এবং File Size একসাথে দেখুন। প্রয়োজন অনুযায়ী একটি নির্বাচন করে Download করুন।
         </p>
         <picture>
           <source media="(max-width: 639px)" srcSet="/screens/download-phone.webp" width={780} height={1400} />
@@ -165,7 +165,7 @@ function PreviewSection() {
             height={1290}
             loading="lazy"
             decoding="async"
-            alt="ডাউনলোড পেজ: ভিডিওর ছবি ও নাম, আর ফাইলের সাইজসহ সব কোয়ালিটির তালিকা"
+            alt="Download পেজে একটি Video-র সব Quality এবং File Size-এর তালিকা"
             className="mt-7 block h-auto w-full rounded-3xl border border-line sm:mt-9"
           />
         </picture>
@@ -175,9 +175,9 @@ function PreviewSection() {
 }
 
 const SITES: { platform: Platform; name: string; video: string; photo: string | null }[] = [
-  { platform: 'youtube', name: 'YouTube', video: 'ভিডিও ও Shorts, 4K পর্যন্ত', photo: null },
-  { platform: 'facebook', name: 'Facebook', video: 'ভিডিও ও Reels', photo: 'পোস্ট ও অ্যালবামের সব ছবি' },
-  { platform: 'instagram', name: 'Instagram', video: 'Reels ও ভিডিও পোস্ট', photo: 'এখনো চালু হয়নি' },
+  { platform: 'youtube', name: 'YouTube', video: 'Video ও Shorts, 4K পর্যন্ত', photo: null },
+  { platform: 'facebook', name: 'Facebook', video: 'Video ও Reels', photo: 'Post ও Album' },
+  { platform: 'instagram', name: 'Instagram', video: 'Reels ও Video', photo: 'শীঘ্রই আসছে' },
 ]
 
 function PlatformsSection() {
@@ -185,14 +185,14 @@ function PlatformsSection() {
     <section id="platforms" aria-labelledby="platforms-title" className="scroll-mt-16 border-t border-line">
       <div className="container-page section-y">
         <h2 id="platforms-title" className="section-title">
-          কোথা থেকে কী নামানো যায়
+          Supported Platforms
         </h2>
         <table className="table-plain mt-6">
           <thead className="max-sm:sr-only">
             <tr>
-              <th scope="col">সাইট</th>
-              <th scope="col">ভিডিও, বা শুধু MP3</th>
-              <th scope="col">ছবি, ZIP বা PDF</th>
+              <th scope="col">Platform</th>
+              <th scope="col">Video / MP3</th>
+              <th scope="col">Photo / ZIP / PDF</th>
             </tr>
           </thead>
           <tbody>
@@ -205,20 +205,20 @@ function PlatformsSection() {
                   </span>
                 </th>
                 <td className="sm:!py-4">
-                  <span className="text-slate-400 sm:hidden">ভিডিও: </span>
+                  <span className="text-slate-400 sm:hidden">Video: </span>
                   {video}
                 </td>
                 <td className={`sm:!py-4 ${photo ? '' : 'max-sm:hidden'}`}>
-                  <span className="text-slate-400 sm:hidden">ছবি: </span>
-                  {photo ?? 'নেই'}
+                  <span className="text-slate-400 sm:hidden">Photo: </span>
+                  {photo ?? '—'}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="mt-5 text-sm leading-relaxed text-slate-400">
-          শুধু পাবলিক পোস্ট ও ভিডিও নামানো যায়। প্রাইভেট, মেম্বারশিপ-অনলি আর বয়সসীমা দেওয়া ভিডিও কাজ করে না। খুব বড় পোস্ট বা
-          অ্যালবামে Facebook কখনো কখনো শুধু প্রথম দিকের ছবি দেয়; কয়টি পাওয়া গেছে নামানোর আগেই দেখা যায়।
+          শুধু Public Content Download করা যায়। Private, Members-only এবং বয়সসীমাযুক্ত Video সমর্থিত নয়। বড় Post বা
+          Album-এর ক্ষেত্রে Facebook সীমিত সংখ্যক ছবি দিতে পারে; কতটি পাওয়া গেছে তা Download-এর আগেই দেখানো হয়।
         </p>
       </div>
     </section>

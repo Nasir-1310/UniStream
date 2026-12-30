@@ -44,28 +44,27 @@ function OpenDialog({ onClose, cost, balance }: TopupDialogProps) {
       open
       onClose={onClose}
       size="lg"
-      title={sent ? 'জমা হয়েছে' : short ? 'ক্রেডিট কম আছে' : 'টপ-আপ'}
+      title={sent ? 'Payment জমা হয়েছে' : short ? 'পর্যাপ্ত Credit নেই' : 'Recharge'}
       description={
         !sent && short && cost !== null && (
           <>
-            এই ডাউনলোডে লাগবে {creditsBn(cost)}
-            {rules ? ` (${takaOf(rules, cost)})` : ''}, আপনার আছে {creditsBn(balance)}।
+            এই Download-এর জন্য প্রয়োজন {creditsBn(cost)}
+            {rules ? ` (${takaOf(rules, cost)})` : ''}; আপনার Balance {creditsBn(balance)}।
           </>
         )
       }
       footer={
         sent && (
           <button type="button" onClick={onClose} className="btn-primary" data-autofocus>
-            ঠিক আছে
+            OK
           </button>
         )
       }
     >
       {sent ? (
         <p className="text-[15px] leading-relaxed">
-          ৳{sent.taka} (TrxID {sent.trx_id}) মিলিয়ে দেখা হলে আপনার অ্যাকাউন্টে{' '}
-          <strong className="font-semibold text-white">{creditsBn(sent.credits)}</strong> যোগ হবে। তখন এই পেজেই ব্যালেন্স বদলে
-          যাবে।
+          ৳{sent.taka} (TrxID {sent.trx_id}) যাচাইয়ের পর আপনার Account-এ{' '}
+          <strong className="font-semibold text-white">{creditsBn(sent.credits)}</strong> যুক্ত হবে। Balance এই পেজেই আপডেট হবে।
         </p>
       ) : error ? (
         <Alert tone="danger">{error}</Alert>

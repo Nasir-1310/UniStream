@@ -68,7 +68,7 @@ const BETWEEN_FILES_MS = 300
 const KEEP_MS = 120_000
 
 const NETWORK_TEXT = 'ছবি আনা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'
-const EXPIRED_TEXT = 'ছবির লিংকের মেয়াদ শেষ হয়ে গেছে। পোস্টটি আবার আনলেই নামানো যাবে।'
+const EXPIRED_TEXT = 'ছবির Link-এর মেয়াদ শেষ হয়ে গেছে। Post-টি আবার আনলেই Download করা যাবে।'
 
 /** Which photos are missing: by number, unless that would be a long list. */
 function missingText(failed: PhotoEntry[]): string {
@@ -78,14 +78,14 @@ function missingText(failed: PhotoEntry[]): string {
 
 /** Where a saved ZIP, PDF or photo ends up. */
 function placeText(): string {
-  return isIos() ? 'Files অ্যাপ → Downloads-এ পাবেন।' : 'Downloads ফোল্ডার বা ব্রাউজারের ডাউনলোড তালিকায় দেখুন।'
+  return isIos() ? 'Files App → Downloads-এ পাবেন।' : 'Downloads Folder বা ব্রাউজারের Download তালিকায় দেখুন।'
 }
 
 function savedText(kind: SaveKind, count: number): string {
-  if (kind !== 'files') return `${countBn(count, 'ছবি')}র ${kind.toUpperCase()} ফাইল সেভ হয়েছে। ${placeText()}`
-  if (count === 1) return `ছবি সেভ হয়েছে। ${placeText()}`
+  if (kind !== 'files') return `${countBn(count, 'ছবি')}র ${kind.toUpperCase()} File Save হয়েছে। ${placeText()}`
+  if (count === 1) return `ছবি Save হয়েছে। ${placeText()}`
   // The browser doesn't say whether it was allowed to save them all.
-  return `${countBn(count, 'ছবি')} Downloads ফোল্ডারে পাঠানো হয়েছে। কম পেলে ব্রাউজারে একাধিক ফাইল নামানোর অনুমতি (Allow) দিন, অথবা ZIP নিন।`
+  return `${countBn(count, 'ছবি')} Downloads Folder-এ পাঠানো হয়েছে। কম পেলে ব্রাউজারে একাধিক File Download-এর অনুমতি (Allow) দিন, অথবা ZIP নিন।`
 }
 
 /** What the server calls it: one photo on its own is no "files". */
@@ -275,10 +275,10 @@ export function usePhotoSaving({ gallery, url, wholeAlbum, rules, onBusyChange, 
         return null
       }
       settle(0, 0)
-      return { tone: 'danger', text: 'এই ব্রাউজারে ছবিগুলো একসাথে সেভ করা গেল না। ZIP বেছে নিন।' }
+      return { tone: 'danger', text: 'এই ব্রাউজারে ছবিগুলো একসাথে Save করা গেল না। ZIP নির্বাচন করুন।' }
     }
     recordSaved('files', files.length, files.reduce((sum, file) => sum + file.size, 0), failed)
-    return outcomeOf('হয়ে গেছে। মেনুতে “Save Image” বেছে নিয়ে থাকলে Photos অ্যাপে পাবেন।', failed, 'files', failed)
+    return outcomeOf('হয়ে গেছে। মেনুতে “Save Image” বেছে নিয়ে থাকলে Photos App-এ পাবেন।', failed, 'files', failed)
   }
 
   async function saveFiles(entries: PhotoEntry[], signal: AbortSignal): Promise<SaveOutcome | null> {
@@ -396,7 +396,7 @@ export function usePhotoSaving({ gallery, url, wholeAlbum, rules, onBusyChange, 
     setJob(null)
     setOutcome({
       tone: 'info',
-      text: savedRef.current ? `থামানো হয়েছে। ${countBn(savedRef.current, 'ছবি')} আগেই সেভ হয়েছে।` : 'থামানো হয়েছে।',
+      text: savedRef.current ? `থামানো হয়েছে। ${countBn(savedRef.current, 'ছবি')} আগেই Save হয়েছে।` : 'থামানো হয়েছে।',
     })
     onBusyChange(false)
   }

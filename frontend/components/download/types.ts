@@ -25,7 +25,7 @@ export function isVideoExt(ext: string): boolean {
  * (the bitrate still shows in the details).
  */
 export function formatName(format: VideoFormat): string {
-  if (format.type === 'audio' || !isVideoExt(format.ext)) return `শুধু অডিও (${format.ext.toUpperCase()})`
+  if (format.type === 'audio' || !isVideoExt(format.ext)) return `শুধু Audio (${format.ext.toUpperCase()})`
   const label = format.label.replace(/\s*·\s*(?:H\.?264|H\.?265|HEVC|VP0?9|AV0?1)\s*$/i, '').trim()
   return bnQuality(label) || format.resolution || format.ext.toUpperCase()
 }

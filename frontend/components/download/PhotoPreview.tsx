@@ -84,7 +84,7 @@ export function PhotoPreview({ photos, at, onMove, onClose, isPicked, onToggle, 
         <div className="mt-3 flex flex-wrap items-center justify-end gap-2 max-sm:[&>button]:flex-1 max-sm:[&>button]:whitespace-nowrap">
           {photo.width && photo.height && (
             <p className="mr-auto text-sm text-slate-400 tabular-nums max-sm:w-full max-sm:text-center">
-              <span className="sr-only">সাইজ </span>
+              <span className="sr-only">Size </span>
               {photo.width} × {photo.height}
             </p>
           )}
@@ -96,7 +96,7 @@ export function PhotoPreview({ photos, at, onMove, onClose, isPicked, onToggle, 
           )}
           <button type="button" onClick={() => onDownload(entry)} disabled={busy} className="btn-primary btn-sm">
             <Download className="h-4 w-4" aria-hidden="true" />
-            ছবিটি ডাউনলোড
+            ছবিটি Download
           </button>
         </div>
       </div>

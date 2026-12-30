@@ -54,11 +54,11 @@ export interface PhotoGalleryProps {
   headingRef?: Ref<HTMLHeadingElement>
 }
 
-/** "16টি ছবি ও 2টি ভিডিও" */
+/** "16টি ছবি ও 2টি Video" */
 export function countItems(items: PostItem[]): string {
   const photos = items.filter(item => item.type === 'photo').length
   const videos = items.length - photos
-  return [photos ? countBn(photos, 'ছবি') : '', videos ? countBn(videos, 'ভিডিও') : ''].filter(Boolean).join(' ও ')
+  return [photos ? countBn(photos, 'ছবি') : '', videos ? countBn(videos, 'Video') : ''].filter(Boolean).join(' ও ')
 }
 
 /** Why not everything is here, and whether looking again could help. */
@@ -73,7 +73,7 @@ function shortfall({ reason, missing, expected, items }: PostGallery): { text: s
       return { text: `বেশি সময় লাগায় ${here} এনে থামতে হয়েছে।`, again: true }
     case 'login':
       return {
-        text: `প্রথম ${here} আনা গেছে${expected ? ` (মোট ${formatNumber(expected)}টি)` : ''}। বাকিগুলো দেখাতে Facebook সাইন ইন চায়, তাই এখান থেকে আনা যাচ্ছে না।`,
+        text: `প্রথম ${here} আনা গেছে${expected ? ` (মোট ${formatNumber(expected)}টি)` : ''}। বাকিগুলো দেখাতে Facebook Sign in চায়, তাই এখান থেকে আনা যাচ্ছে না।`,
         again: false,
       }
     case 'missing':
@@ -137,8 +137,8 @@ function PhotoTile({ entry: { photo, index }, picked, busy, onToggle, onOpen, on
         type="button"
         onClick={onDownload}
         disabled={busy}
-        aria-label={`শুধু ${name} ডাউনলোড করুন`}
-        title="শুধু এটি ডাউনলোড"
+        aria-label={`শুধু ${name} Download করুন`}
+        title="শুধু এটি Download"
         className={`${TILE_BUTTON} bottom-0`}
       >
         <span className={TILE_ICON}>
@@ -157,7 +157,7 @@ function VideoTile({ video, index, busy, onOpen }: { video: PostVideo; index: nu
         type="button"
         onClick={onOpen}
         disabled={busy}
-        aria-label={`ভিডিও ${index + 1}: কোয়ালিটি বেছে ডাউনলোড করুন`}
+        aria-label={`Video ${index + 1}: Quality বেছে Download করুন`}
         className={`group block aspect-square w-full overflow-hidden rounded-xl bg-slate-900 disabled:opacity-60 ${KEEP_CLEAR}`}
       >
         <FacebookPicture src={video.thumb} alt="" fallback="video" className="h-full w-full object-cover" />
@@ -168,7 +168,7 @@ function VideoTile({ video, index, busy, onOpen }: { video: PostVideo; index: nu
           <Play className="ml-0.5 h-5 w-5 fill-current" />
         </span>
         <span className={`absolute bottom-2 right-2 px-1.5 py-1 text-2xs font-medium leading-none ${OVERLAY}`}>
-          {duration || 'ভিডিও'}
+          {duration || 'Video'}
         </span>
       </button>
       <span className={`${NUMBER} pointer-events-none`} aria-hidden="true">
@@ -183,8 +183,8 @@ function VideoTile({ video, index, busy, onOpen }: { video: PostVideo; index: nu
 function JobProgress({ job, onCancel }: { job: SaveJob; onCancel: () => void }) {
   const { kind, done, total, packing } = job
   const text = packing
-    ? `${kind.toUpperCase()} ফাইল তৈরি হচ্ছে…`
-    : `${kind === 'files' ? 'ছবি নামছে' : 'ছবি আনা হচ্ছে'}: ${formatNumber(done)}/${formatNumber(total)}`
+    ? `${kind.toUpperCase()} File তৈরি হচ্ছে…`
+    : `${kind === 'files' ? 'ছবি Download হচ্ছে' : 'ছবি আনা হচ্ছে'}: ${formatNumber(done)}/${formatNumber(total)}`
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
@@ -199,7 +199,7 @@ function JobProgress({ job, onCancel }: { job: SaveJob; onCancel: () => void }) 
       <div
         className="progress-track mt-2"
         role="progressbar"
-        aria-label="ছবি নামানোর অগ্রগতি"
+        aria-label="ছবি Download-এর অগ্রগতি"
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={packing ? undefined : done}
@@ -211,7 +211,7 @@ function JobProgress({ job, onCancel }: { job: SaveJob; onCancel: () => void }) 
         )}
       </div>
       {kind === 'files' && total > 1 && (
-        <p className="mt-2 text-sm text-slate-400">ব্রাউজার একাধিক ফাইল নামানোর অনুমতি চাইলে “Allow” চাপুন।</p>
+        <p className="mt-2 text-sm text-slate-400">ব্রাউজার একাধিক File Download-এর অনুমতি চাইলে “Allow”-এ ক্লিক করুন।</p>
       )}
     </div>
   )
@@ -246,11 +246,11 @@ function OutcomeNote({ outcome, onDismiss, onReload, onReport }: OutcomeNoteProp
             {(outcome.retry || outcome.expired) && (
               <button type="button" onClick={outcome.expired ? onReload : outcome.retry} className="btn-outline">
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                {outcome.expired ? 'পোস্টটি আবার আনুন' : 'আবার চেষ্টা করুন'}
+                {outcome.expired ? 'Post-টি আবার আনুন' : 'আবার চেষ্টা করুন'}
               </button>
             )}
             <button type="button" onClick={() => onReport(outcome.text)} className="btn-ghost">
-              সমস্যাটি জানান
+              Report করুন
             </button>
           </div>
         )}
@@ -327,8 +327,8 @@ export function PhotoGallery({
             {several
               ? `${countBn(chosen.length, 'ছবি')} বাছাই করা আছে`
               : photos.length
-              ? 'সবচেয়ে বড় সাইজে সেভ হবে'
-              : 'একটি ভিডিওতে চাপুন, তারপর কোয়ালিটি বেছে নিন'}
+              ? 'সবচেয়ে বড় Size-এ Save হবে'
+              : 'একটি Video-তে চাপুন, তারপর Quality নির্বাচন করুন'}
           </p>
         </div>
         {several && (
@@ -363,15 +363,15 @@ export function PhotoGallery({
             tone="info"
             action={
               <button type="button" onClick={onWholeAlbum} disabled={busy} className="btn-outline">
-                পুরো অ্যালবাম আনুন
+                পুরো Album আনুন
               </button>
             }
           >
-            ছবিটি একটি অ্যালবামের অংশ। চাইলে অ্যালবামের সব ছবি একসাথে আনতে পারেন।
+            ছবিটি একটি Album-এর অংশ। চাইলে Album-এর সব ছবি একসাথে আনতে পারেন।
           </Alert>
         )}
         {photos.length > 0 && videos > 0 && (
-          <p className="text-sm leading-relaxed text-slate-400">ভিডিওতে চাপ দিলে কোয়ালিটি বেছে নামাতে পারবেন। ZIP আর PDF শুধু ছবির জন্য।</p>
+          <p className="text-sm leading-relaxed text-slate-400">Video-তে চাপ দিলে Quality বেছে Download করতে পারবেন। ZIP এবং PDF শুধু ছবির জন্য।</p>
         )}
       </div>
 
@@ -408,11 +408,11 @@ export function PhotoGallery({
           ) : readyCount > 0 ? (
             <div>
               <p className="text-sm leading-relaxed text-slate-200" role="status">
-                {countBn(readyCount, 'ছবি')} তৈরি। নিচের বাটনে চেপে মেনু থেকে “Save Image” বেছে নিন।
+                {countBn(readyCount, 'ছবি')} তৈরি। নিচের বাটনে চেপে মেনু থেকে “Save Image” নির্বাচন করুন।
               </p>
               <div className="mt-2.5 flex gap-2">
                 <button type="button" onClick={() => void saving.shareReady()} className="btn-primary btn-sm flex-1">
-                  Photos-এ সেভ করুন ({readyCount})
+                  Photos-এ Save করুন ({readyCount})
                 </button>
                 <button type="button" onClick={saving.dismiss} className="btn-secondary btn-sm">
                   এখন না
@@ -432,7 +432,7 @@ export function PhotoGallery({
                         <span className="text-slate-400">({takaOf(rules, cost)})</span>
                       </>
                     ) : (
-                      <span className="text-slate-400">ছবি বেছে নিন</span>
+                      <span className="text-slate-400">ছবি নির্বাচন করুন</span>
                     )}
                   </p>
                 )}
@@ -441,18 +441,18 @@ export function PhotoGallery({
                     type="button"
                     onClick={() => void saving.save('files', chosen)}
                     disabled={!chosen.length}
-                    aria-label={several ? `বাছাই করা ${countBn(chosen.length, 'ছবি')} ডাউনলোড করুন` : undefined}
+                    aria-label={several ? `বাছাই করা ${countBn(chosen.length, 'ছবি')} Download করুন` : undefined}
                     className="btn-primary btn-sm min-w-0 max-sm:flex-1"
                   >
                     <Download className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                    <span className="truncate">{several ? `ডাউনলোড (${chosen.length})` : 'ডাউনলোড'}</span>
+                    <span className="truncate">{several ? `Download (${chosen.length})` : 'Download'}</span>
                   </button>
                   {several && (
                     <button
                       type="button"
                       onClick={() => void saving.save('zip', chosen)}
                       disabled={!chosen.length}
-                      aria-label="বাছাই করা ছবিগুলো একটি ZIP ফাইলে নিন"
+                      aria-label="বাছাই করা ছবিগুলো একটি ZIP File-এ নিন"
                       className="btn-secondary btn-sm"
                     >
                       ZIP
@@ -462,7 +462,7 @@ export function PhotoGallery({
                     type="button"
                     onClick={() => void saving.save('pdf', chosen)}
                     disabled={!chosen.length}
-                    aria-label="বাছাই করা ছবিগুলো একটি PDF ফাইলে নিন"
+                    aria-label="বাছাই করা ছবিগুলো একটি PDF File-এ নিন"
                     className="btn-secondary btn-sm"
                   >
                     PDF
@@ -476,11 +476,11 @@ export function PhotoGallery({
 
       {photos.length > 0 && (
         <p className="mt-4 text-sm leading-relaxed text-slate-400">
-          {several && '“ডাউনলোড” চাপলে প্রতিটি ছবি আলাদা ফাইল হিসেবে সেভ হয়; ZIP বা PDF-এ সব ছবি একটি ফাইলে। '}
+          {several && '“Download” চাপলে প্রতিটি ছবি আলাদা File হিসেবে Save হয়; ZIP বা PDF-এ সব ছবি একটি File-এ। '}
           {rules
-            ? `প্রতি ${rules.photo_pages}টি ছবি পর্যন্ত ${creditsBn(rules.photo_credits)}। যে ছবি আনা যায় না তার ক্রেডিট ফেরত আসে। `
-            : 'ছবি ডাউনলোড দৈনিক সীমায় গোনা হয় না। '}
-          শুধু সেসব ছবি নামান যেগুলো রাখার অধিকার আপনার আছে।
+            ? `প্রতি ${rules.photo_pages}টি ছবি পর্যন্ত ${creditsBn(rules.photo_credits)}। যে ছবি আনা যায় না তার Credit ফেরত আসে। `
+            : 'ছবি Download দৈনিক সীমায় গোনা হয় না। '}
+          শুধু সেসব ছবি Download করুন যেগুলো রাখার অধিকার আপনার আছে।
         </p>
       )}
 

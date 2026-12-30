@@ -1,7 +1,7 @@
 'use client'
 // components/InstallApp.tsx
 //
-// Installing the site as an app (PWA) with one press: "অ্যাপ ইনস্টল করুন"
+// Installing the site as an app (PWA) with one press: "Install App"
 // opens the browser's own install question straight away (Chrome, Edge,
 // Samsung Internet). A dialog appears only when that isn't possible yet or at
 // all: Chrome still holds its offer back, iPhone (Apple has no install button
@@ -20,7 +20,7 @@ function useInstaller() {
   return async function install(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
     const outcome = await promptInstall()
     if (outcome === 'accepted') {
-      toast.success('অ্যাপ ইনস্টল হচ্ছে', { description: 'কয়েক সেকেন্ডের মধ্যে UniStream আইকন চলে আসবে।' })
+      toast.success('App Install হচ্ছে', { description: 'কয়েক সেকেন্ডের মধ্যে UniStream আইকন চলে আসবে।' })
     }
     return outcome
   }
@@ -50,7 +50,7 @@ export interface InstallButtonProps {
 }
 
 /** Installs the app. Renders nothing in the installed app and before hydration. */
-export function InstallButton({ className = 'btn-primary', label = 'অ্যাপ ইনস্টল করুন', shortLabel, plain = false }: InstallButtonProps) {
+export function InstallButton({ className = 'btn-primary', label = 'Install App', shortLabel, plain = false }: InstallButtonProps) {
   const { state, open, press, close } = useInstallPress()
   if (!state.ready) return null
   return (
@@ -74,13 +74,13 @@ export function InstallButton({ className = 'btn-primary', label = 'অ্যা
   )
 }
 
-/** "অ্যাপ ইনস্টল" as a footer list item; no empty <li> inside the app. */
+/** "Install App" as a footer list item; no empty <li> inside the app. */
 export function InstallListItem({ className }: { className?: string }) {
   const install = useInstallState()
   if (!install.ready || install.installed) return null
   return (
     <li>
-      <InstallButton className={className} label="অ্যাপ ইনস্টল" plain />
+      <InstallButton className={className} label="Install App" plain />
     </li>
   )
 }
@@ -132,15 +132,15 @@ export function InstallDialog({ open, onClose }: { open: boolean; onClose: () =>
     const url = `${window.location.origin}/`
     try {
       await navigator.clipboard.writeText(url)
-      toast.success('লিংক কপি হয়েছে', { description: url })
+      toast.success('Link Copy হয়েছে', { description: url })
     } catch {
-      toast.info('এই লিংকটি কপি করুন', { description: url })
+      toast.info('এই Link-টি Copy করুন', { description: url })
     }
   }
 
   let footer: ReactNode = (
     <button type="button" onClick={onClose} className="btn-primary" data-autofocus>
-      ঠিক আছে
+      OK
     </button>
   )
   if (view === 'ready' || view === 'waiting' || view === 'open-in-chrome') {
@@ -162,7 +162,7 @@ export function InstallDialog({ open, onClose }: { open: boolean; onClose: () =>
             data-autofocus
           >
             {waiting ? <Spinner size="sm" label={null} /> : <MonitorDown className="h-4 w-4" aria-hidden="true" />}
-            {waiting ? 'প্রস্তুত হচ্ছে…' : 'ইনস্টল করুন'}
+            {waiting ? 'প্রস্তুত হচ্ছে…' : 'Install করুন'}
           </button>
         )}
       </>
@@ -179,20 +179,20 @@ export function InstallDialog({ open, onClose }: { open: boolean; onClose: () =>
 }
 
 const TITLES: Record<View, string> = {
-  ready: 'UniStream অ্যাপ ইনস্টল করুন',
-  waiting: 'UniStream অ্যাপ ইনস্টল করুন',
-  unavailable: 'অ্যাপটি সম্ভবত আগেই ইনস্টল করা আছে',
-  insecure: 'এই ঠিকানা থেকে ইনস্টল হয় না',
-  done: 'ইনস্টল হয়ে গেছে',
-  already: 'অ্যাপটি আগেই ইনস্টল করা আছে',
-  ios: 'iPhone-এ ইনস্টল',
+  ready: 'UniStream App Install',
+  waiting: 'UniStream App Install',
+  unavailable: 'App-টি সম্ভবত আগেই Install করা আছে',
+  insecure: 'এই ঠিকানা থেকে Install হয় না',
+  done: 'Install হয়ে গেছে',
+  already: 'App-টি আগেই Install করা আছে',
+  ios: 'iPhone-এ Install',
   'open-in-chrome': 'Chrome-এ খুলতে হবে',
-  'desktop-manual': 'UniStream অ্যাপ ইনস্টল করুন',
+  'desktop-manual': 'UniStream App Install',
 }
 
 /** Where an installed app lives, per device. */
 const WHERE_TO_FIND: Record<InstallPlatform, string> = {
-  android: 'হোম স্ক্রিন বা অ্যাপের তালিকায় UniStream আইকন চাপলেই খুলবে।',
+  android: 'হোম স্ক্রিন বা App-এর তালিকায় UniStream আইকন চাপলেই খুলবে।',
   ios: 'হোম স্ক্রিনে UniStream আইকন চাপলেই খুলবে।',
   desktop: 'ডেস্কটপ বা Start মেনুতে UniStream খুঁজুন, অথবা ঠিকানা বারের ডান পাশের “Open in app” আইকনে ক্লিক করুন।',
 }
@@ -200,7 +200,7 @@ const WHERE_TO_FIND: Record<InstallPlatform, string> = {
 function DialogBody({ view, install, waitMs, onCopyLink }: { view: View; install: InstallState; waitMs: number; onCopyLink: () => void }) {
   switch (view) {
     case 'ready':
-      return <p>ইনস্টল প্রস্তুত। নিচের বাটন চাপুন।</p>
+      return <p>Install প্রস্তুত। নিচের বাটনে ক্লিক করুন।</p>
 
     case 'waiting':
       return (
@@ -208,7 +208,7 @@ function DialogBody({ view, install, waitMs, onCopyLink }: { view: View; install
           <p>
             {waitMs > 5000
               ? 'প্রথমবার ব্রাউজার আধা মিনিটের মতো সময় নেয়। পেজটি খোলা রাখুন, প্রস্তুত হলেই বাটন চালু হবে।'
-              : 'এক মুহূর্ত, ইনস্টল প্রস্তুত হচ্ছে…'}
+              : 'এক মুহূর্ত, Install প্রস্তুত হচ্ছে…'}
           </p>
           <div className="progress-track" aria-hidden="true">
             <div className="progress-fill install-wait-bar" style={{ animationDuration: `${waitMs}ms` }} />
@@ -220,16 +220,16 @@ function DialogBody({ view, install, waitMs, onCopyLink }: { view: View; install
       return (
         <>
           <p>{WHERE_TO_FIND[install.platform]}</p>
-          <p className="text-sm text-slate-400">ইনস্টল করা না থাকলে ব্রাউজারের ⋮ মেনু থেকে “Install app” চাপুন।</p>
+          <p className="text-sm text-slate-400">Install করা না থাকলে ব্রাউজারের ⋮ মেনু থেকে “Install app”-এ ক্লিক করুন।</p>
         </>
       )
 
     case 'insecure':
       return (
         <p>
-          ঠিকানাটি <strong className="font-semibold text-white">http://</strong> দিয়ে খোলা, আর ব্রাউজার শুধু{' '}
-          <strong className="font-semibold text-white">https://</strong> সাইট অ্যাপ হিসেবে ইনস্টল করতে দেয়। আসল সাইটে এই বাটন
-          চাপলেই ইনস্টল হবে।
+          ঠিকানাটি <strong className="font-semibold text-white">http://</strong> দিয়ে খোলা, এবং ব্রাউজার শুধু{' '}
+          <strong className="font-semibold text-white">https://</strong> সাইট App হিসেবে Install করতে দেয়। আসল সাইটে এই বাটন
+          চাপলেই Install হবে।
         </p>
       )
 
@@ -244,18 +244,18 @@ function DialogBody({ view, install, waitMs, onCopyLink }: { view: View; install
       return (
         <p>
           {install.inAppBrowser
-            ? 'Facebook, Messenger বা Instagram-এর ভেতর থেকে অ্যাপ ইনস্টল হয় না।'
-            : 'এই ব্রাউজার থেকে সরাসরি ইনস্টল হয় না।'}{' '}
-          নিচের বাটনে সাইটটি Chrome-এ খুলবে, সেখানে আবার “অ্যাপ ইনস্টল করুন” চাপুন।
+            ? 'Facebook, Messenger বা Instagram-এর ভেতর থেকে App Install হয় না।'
+            : 'এই ব্রাউজার থেকে সরাসরি Install হয় না।'}{' '}
+          নিচের বাটনে সাইটটি Chrome-এ খুলবে, সেখানে আবার “Install App”-এ ক্লিক করুন।
         </p>
       )
 
     case 'desktop-manual':
       return install.browser === 'safari' ? (
-        <p>Mac-এর Safari-তে ওপরের মেনু থেকে File → Add to Dock বেছে নিন, তারপর Add।</p>
+        <p>Mac-এর Safari-তে ওপরের মেনু থেকে File → Add to Dock নির্বাচন করুন, তারপর Add।</p>
       ) : (
         <>
-          <p>এই ব্রাউজারে অ্যাপ ইনস্টল হয় না। Chrome বা Edge-এ সাইটটি খুলে আবার “অ্যাপ ইনস্টল করুন” চাপুন।</p>
+          <p>এই ব্রাউজারে App Install হয় না। Chrome বা Edge-এ সাইটটি খুলে আবার “Install App”-এ ক্লিক করুন।</p>
           <CopyLinkButton onClick={onCopyLink} />
         </>
       )
@@ -268,8 +268,8 @@ function IosSteps({ install, onCopyLink }: { install: InstallState; onCopyLink: 
     return (
       <>
         <p>
-          Facebook, Messenger বা Instagram-এর ভেতর থেকে ইনস্টল হয় না। ··· মেনু থেকে “Open in Safari” বা “Open in browser”
-          চাপুন, তারপর আবার “অ্যাপ ইনস্টল করুন”।
+          Facebook, Messenger বা Instagram-এর ভেতর থেকে Install হয় না। ··· মেনু থেকে “Open in Safari” বা “Open in browser”
+          চাপুন, তারপর আবার “Install App”।
         </p>
         <CopyLinkButton onClick={onCopyLink} />
       </>
@@ -281,7 +281,7 @@ function IosSteps({ install, onCopyLink }: { install: InstallState; onCopyLink: 
       icon: <Share className="h-5 w-5" />,
       text: (
         <>
-          {install.browser === 'safari' ? 'নিচের' : 'ওপরের'} <strong className={strong}>Share</strong> বাটন চাপুন
+          {install.browser === 'safari' ? 'নিচের' : 'ওপরের'} <strong className={strong}>Share</strong> বাটনে ক্লিক করুন
         </>
       ),
       hint: install.browser === 'safari' ? 'না দেখলে আগে ··· চাপুন' : undefined,
@@ -290,7 +290,7 @@ function IosSteps({ install, onCopyLink }: { install: InstallState; onCopyLink: 
       icon: <SquarePlus className="h-5 w-5" />,
       text: (
         <>
-          <strong className={strong}>Add to Home Screen</strong> চাপুন
+          <strong className={strong}>Add to Home Screen</strong>-এ ক্লিক করুন
         </>
       ),
       hint: 'না দেখলে তালিকাটি ওপরে টানুন',
@@ -298,14 +298,14 @@ function IosSteps({ install, onCopyLink }: { install: InstallState; onCopyLink: 
     {
       text: (
         <>
-          ওপরে ডানে <strong className={strong}>Add</strong> চাপুন
+          ওপরে ডানে <strong className={strong}>Add</strong>-এ ক্লিক করুন
         </>
       ),
     },
   ]
   return (
     <>
-      <p>Apple ওয়েবসাইট থেকে সরাসরি ইনস্টল করতে দেয় না, তাই তিনটি চাপ লাগে:</p>
+      <p>Apple ওয়েবসাইট থেকে সরাসরি Install করতে দেয় না, তাই তিনটি ধাপ অনুসরণ করুন:</p>
       <ol className="rows">
         {steps.map((step, index) => (
           <li key={index} className="flex min-h-[3.25rem] items-center gap-3 px-4 py-2.5">
@@ -332,7 +332,7 @@ function CopyLinkButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="btn-outline">
       <Copy className="h-4 w-4" aria-hidden="true" />
-      সাইটের লিংক কপি করুন
+      সাইটের Link Copy করুন
     </button>
   )
 }
@@ -370,13 +370,13 @@ export function InstallBanner() {
     <div className="surface-card flex items-center gap-3 py-2.5 pl-4 pr-1.5 sm:gap-4 sm:pl-5 sm:pr-2.5">
       <BrandMark className="h-9 w-9 flex-shrink-0" />
       <p className="min-w-0 flex-1 text-sm leading-snug">
-        <span className="font-semibold text-white">UniStream অ্যাপ</span>
-        <span className="block text-slate-400 max-[359px]:hidden">হোম স্ক্রিন থেকে এক চাপে খুলুন</span>
+        <span className="font-semibold text-white">UniStream App</span>
+        <span className="block text-slate-400 max-[359px]:hidden">হোম স্ক্রিন থেকে সরাসরি খুলুন</span>
       </p>
       <button type="button" onClick={() => void press()} className="btn-secondary btn-sm flex-shrink-0">
-        ইনস্টল
+        Install
       </button>
-      <button type="button" onClick={hide} aria-label="অ্যাপ ইনস্টলের প্রস্তাব লুকান" className="btn-icon">
+      <button type="button" onClick={hide} aria-label="App Install-এর প্রস্তাব লুকান" className="btn-icon">
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
       <InstallDialog open={open} onClose={close} />
@@ -395,16 +395,16 @@ export function InstallAppSection() {
       <div className="container-page grid items-center gap-10 sm:grid-cols-[minmax(0,1fr)_auto] lg:gap-24">
         <div className="py-12 sm:py-20">
           <h2 id="app-title" className="section-title">
-            ফোনে অ্যাপ হিসেবে রাখুন
+            UniStream App
           </h2>
           <p className="mt-3 max-w-lg text-base leading-relaxed">
-            বাটন চাপুন, ফোন জিজ্ঞেস করলে Install চাপুন। Play Store লাগে না, জায়গাও প্রায় নেয় না। এরপর হোম স্ক্রিনের আইকন
-            থেকে পুরো স্ক্রিনে খুলবে।
+            এক ক্লিকেই Install করুন। Play Store-এর প্রয়োজন নেই এবং ফোনে খুব কম জায়গা নেয়। এরপর হোম স্ক্রিনের আইকন
+            থেকে App হিসেবে সরাসরি খুলবে।
           </p>
           {state.ready && !state.installed && (
             <button type="button" onClick={() => void press()} className="btn-primary mt-6 max-sm:w-full">
               <Download className="h-4 w-4" aria-hidden="true" />
-              অ্যাপ ইনস্টল করুন
+              Install App
             </button>
           )}
           <InstallDialog open={open} onClose={close} />

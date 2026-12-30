@@ -28,11 +28,11 @@ export function MoreDownloadsDialog({
   const turnedOff = usage.limit === 0
   const account = [user.name, user.email || formatPhone(user.phone)].filter(Boolean).join(', ')
   const message =
-    `আসসালামু আলাইকুম। আমি UniStream Downloader-এ আরও বেশি ভিডিও ডাউনলোড করতে চাই। ` +
-    `সাবস্ক্রিপশনের বিস্তারিত জানাবেন।${account ? `\nআমার অ্যাকাউন্ট: ${account}` : ''}`
+    `আসসালামু আলাইকুম। আমি UniStream Downloader-এ আরও বেশি Video Download করতে চাই। ` +
+    `Subscription-এর বিস্তারিত জানাবেন।${account ? `\nআমার Account: ${account}` : ''}`
   const whatsappHref = `${CONTACT.whatsappLink}?text=${encodeURIComponent(message)}`
   const mailHref =
-    `mailto:${CONTACT.email}?subject=${encodeURIComponent('UniStream Downloader: আরও ডাউনলোডের সাবস্ক্রিপশন')}` +
+    `mailto:${CONTACT.email}?subject=${encodeURIComponent('UniStream Downloader: আরও Download-এর Subscription')}` +
     `&body=${encodeURIComponent(message)}`
 
   return (
@@ -40,11 +40,11 @@ export function MoreDownloadsDialog({
       open={open}
       onClose={onClose}
       size="md"
-      title="আরও ভিডিও ডাউনলোড করতে চান?"
+      title="আরও Video Download করতে চান?"
       description={
         turnedOff
-          ? 'আপনার অ্যাকাউন্টে এখন ডাউনলোড বন্ধ আছে।'
-          : `আজকের ডাউনলোডের সীমা শেষ। ফ্রি ডাউনলোড আবার চালু হবে ${resetTimeText(usage)}-এ।`
+          ? 'আপনার Account-এ এখন Download বন্ধ আছে।'
+          : `আজকের Download-এর সীমা শেষ। Free Download আবার চালু হবে ${resetTimeText(usage)}-এ।`
       }
       footer={
         <button type="button" onClick={onClose} className="btn-secondary">
@@ -53,7 +53,7 @@ export function MoreDownloadsDialog({
       }
     >
       <p className="text-[15px] leading-relaxed">
-        আপনার কতগুলো ডাউনলোড দরকার জানান। কথা বলে প্ল্যান ঠিক করে আপনার অ্যাকাউন্টে বাড়তি ডাউনলোড চালু করে দেব।
+        আপনার কতগুলো Download দরকার জানান। কথা বলে প্ল্যান ঠিক করে আপনার Account-এ বাড়তি Download চালু করে দেব।
       </p>
       <div className="mt-4 grid gap-2.5">
         <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full" data-autofocus>

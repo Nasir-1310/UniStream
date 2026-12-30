@@ -44,7 +44,7 @@ export default function AccountPage() {
   } else if (error && !loading) {
     content = (
       <div className="max-w-md">
-        <Alert tone="danger" title="আপনার অ্যাকাউন্ট লোড করা যায়নি">
+        <Alert tone="danger" title="আপনার Account লোড করা যায়নি">
           {error}
         </Alert>
         <button type="button" onClick={() => refresh().catch(() => undefined)} className="btn-primary w-full mt-4">
@@ -54,7 +54,7 @@ export default function AccountPage() {
       </div>
     )
   } else {
-    content = <PageLoader label="আপনার অ্যাকাউন্ট লোড হচ্ছে…" />
+    content = <PageLoader label="আপনার Account লোড হচ্ছে…" />
   }
 
   return (
@@ -103,31 +103,31 @@ function AccountContent({ user, signOut }: { user: PublicUser; signOut: () => vo
 
   return (
     <>
-      <h1 className="mb-7 text-[1.625rem] font-semibold text-white sm:mb-9 sm:text-3xl">অ্যাকাউন্ট</h1>
+      <h1 className="mb-7 text-[1.625rem] font-semibold text-white sm:mb-9 sm:text-3xl">Account</h1>
 
       {user.temp_password && (
         <Alert
           tone="info"
-          title="নিজের পাসওয়ার্ড দিন"
+          title="নিজের Password সেট করুন"
           className="mb-8"
           action={
             <button type="button" onClick={goToPasswordForm} className="btn-outline">
-              পাসওয়ার্ড বদলান
+              Password পরিবর্তন করুন
             </button>
           }
         >
-          এখনকার পাসওয়ার্ডটি আমাদের দেওয়া। শুধু আপনি জানেন এমন একটি দিয়ে বদলে নিন।
+          আপনি একটি অস্থায়ী Password ব্যবহার করছেন। নিরাপত্তার জন্য এখনই নিজের Password সেট করুন।
         </Alert>
       )}
 
-      <Part id="profile" title="আপনার তথ্য" text="কিছু বদলাতে হলে আমাদের জানান।">
+      <Part id="profile" title="আপনার তথ্য" text="কিছু পরিবর্তন করতে আমাদের জানান।">
         <dl className="text-[15px]">
           {[
             ['নাম', user.name || EMPTY],
             ['মোবাইল নম্বর', formatPhone(user.phone)],
-            ['ইমেইল', user.email || EMPTY],
-            ['অ্যাকাউন্ট খোলা', formatDateBn(user.created_at, { time: false })],
-            ['মোট ডাউনলোড', formatNumber(user.total_downloads ?? user.usage.used)],
+            ['Email', user.email || EMPTY],
+            ['Account খোলা', formatDateBn(user.created_at, { time: false })],
+            ['মোট Download', formatNumber(user.total_downloads ?? user.usage.used)],
           ].map(([label, value]) => (
             <div key={label} className="flex justify-between gap-6 border-b border-line py-3 first:pt-0">
               <dt className="flex-shrink-0 text-slate-400">{label}</dt>
@@ -138,14 +138,14 @@ function AccountContent({ user, signOut }: { user: PublicUser; signOut: () => vo
       </Part>
 
       {user.credits && (
-        <Part id="credits" title="ক্রেডিট">
+        <Part id="credits" title="Credit">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-[15px]">
               <span className="block text-2xl font-semibold tabular-nums text-white">{creditsBn(user.credits.balance)}</span>
-              এ পর্যন্ত খরচ {formatNumber(user.credits.used)}
+              মোট ব্যবহৃত {formatNumber(user.credits.used)}
             </p>
             <Link href="/credits" className="btn-secondary">
-              টপ-আপ ও হিসাব
+              Recharge ও Credit History
             </Link>
           </div>
         </Part>
@@ -155,11 +155,11 @@ function AccountContent({ user, signOut }: { user: PublicUser; signOut: () => vo
 
       <Part
         id="signout"
-        title="সাইন আউট"
-        text="এই ডিভাইসে 30 দিন পর্যন্ত সাইন ইন থাকবেন। ফোন হারালে পাসওয়ার্ড বদলান, তাহলে অন্য সব ডিভাইস থেকে সাইন আউট হয়ে যাবে।"
+        title="Sign out"
+        text="এই ডিভাইসে 30 দিন পর্যন্ত Sign in থাকবেন। ফোন হারালে Password পরিবর্তন করুন, তাহলে অন্য সব ডিভাইস থেকে Sign out হয়ে যাবে।"
       >
         <button type="button" onClick={signOut} className="btn-secondary">
-          সাইন আউট
+          Sign out
         </button>
       </Part>
     </>
@@ -189,13 +189,13 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
   const confirmCheck = validatePasswordConfirm(next, confirm)
   const sameAsCurrent = Boolean(next) && next === current
 
-  const currentError = currentServerError ?? (submitted && !current ? 'বর্তমান পাসওয়ার্ড লিখুন।' : null)
+  const currentError = currentServerError ?? (submitted && !current ? 'বর্তমান Password লিখুন।' : null)
   const nextError =
     nextServerError ??
     (submitted && !nextCheck.ok
       ? bnError(nextCheck.error)
       : submitted && sameAsCurrent
-      ? 'বর্তমান পাসওয়ার্ড থেকে আলাদা একটি পাসওয়ার্ড দিন।'
+      ? 'বর্তমান Password থেকে আলাদা একটি Password দিন।'
       : null)
   const confirmError = submitted && nextCheck.ok && !sameAsCurrent && !confirmCheck.ok ? bnError(confirmCheck.error) : null
 
@@ -224,11 +224,11 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
       setConfirm('')
       setSubmitted(false)
       setSaved(true)
-      toast.success('পাসওয়ার্ড বদলানো হয়েছে', { description: 'অন্য সব ডিভাইস থেকে সাইন আউট করা হয়েছে।' })
+      toast.success('Password পরিবর্তন করা হয়েছে', { description: 'অন্য সব ডিভাইস থেকে Sign out করা হয়েছে।' })
     } catch (err) {
       const status = apiErrorStatus(err)
-      const message = apiErrorMessage(err, 'পাসওয়ার্ড বদলানো যায়নি। আবার চেষ্টা করুন।')
-      if (status === 400 && /current password|বর্তমান পাসওয়ার্ড/i.test(message) && /incorrect|ভুল/i.test(message)) {
+      const message = apiErrorMessage(err, 'Password পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।')
+      if (status === 400 && /current password|বর্তমান Password/i.test(message) && /incorrect|ভুল/i.test(message)) {
         setCurrentServerError(message)
         focusAfterRef.current = currentRef.current
       } else if (status === 400) {
@@ -246,8 +246,8 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
   return (
     <Part
       id="password"
-      title={temp ? 'নিজের পাসওয়ার্ড দিন' : 'পাসওয়ার্ড বদলান'}
-      text={`অন্তত ${PASSWORD_MIN}টি অক্ষর, তার মধ্যে একটি অক্ষর আর একটি সংখ্যা। অন্য সাইটের পাসওয়ার্ড এখানে দেবেন না।`}
+      title={temp ? 'নিজের Password সেট করুন' : 'Password পরিবর্তন করুন'}
+      text={`অন্তত ${PASSWORD_MIN}টি অক্ষর, তার মধ্যে একটি অক্ষর এবং একটি সংখ্যা। অন্য সাইটের Password এখানে দেবেন না।`}
     >
       <form onSubmit={onSubmit} noValidate className="max-w-md">
         {/* Lets password managers save the new password against the right account. */}
@@ -262,7 +262,7 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
 
         {saved && (
           <Alert tone="success" className="mb-4" onDismiss={() => setSaved(false)}>
-            পাসওয়ার্ড বদলানো হয়েছে। পরেরবার নতুন পাসওয়ার্ড দিয়ে সাইন ইন করবেন।
+            Password পরিবর্তন করা হয়েছে। পরেরবার নতুন Password দিয়ে Sign in করবেন।
           </Alert>
         )}
         {formError && (
@@ -276,13 +276,13 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
             ref={currentRef}
             id="current-password"
             name="current-password"
-            label={temp ? 'অস্থায়ী পাসওয়ার্ড' : 'বর্তমান পাসওয়ার্ড'}
+            label={temp ? 'অস্থায়ী Password' : 'বর্তমান Password'}
             labelAside={
               <Link href={forgotHref} className="text-link link-tap text-sm">
                 ভুলে গেছেন?
               </Link>
             }
-            hint={temp ? 'অনুমোদনের সময় পাওয়া পাসওয়ার্ড।' : undefined}
+            hint={temp ? 'অনুমোদনের সময় পাওয়া Password।' : undefined}
             autoComplete="current-password"
             value={current}
             onChange={e => {
@@ -297,7 +297,7 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
             ref={nextRef}
             id="new-password"
             name="new-password"
-            label="নতুন পাসওয়ার্ড"
+            label="নতুন Password"
             showStrength
             autoComplete="new-password"
             value={next}
@@ -313,7 +313,7 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
             ref={confirmRef}
             id="confirm-password"
             name="confirm-password"
-            label="নতুন পাসওয়ার্ড আবার লিখুন"
+            label="নতুন Password আবার লিখুন"
             autoComplete="new-password"
             value={confirm}
             onChange={e => {
@@ -328,12 +328,12 @@ function ChangePasswordSection({ user }: { user: PublicUser }) {
         <button ref={submitRef} type="submit" className="btn-primary w-full sm:w-auto mt-5" disabled={submitting}>
           {submitting ? (
             <>
-              <Spinner size="sm" label={null} /> সেভ হচ্ছে…
+              <Spinner size="sm" label={null} /> Save হচ্ছে…
             </>
           ) : temp ? (
-            'পাসওয়ার্ড সেভ করুন'
+            'Password Save করুন'
           ) : (
-            'পাসওয়ার্ড আপডেট করুন'
+            'Password আপডেট করুন'
           )}
         </button>
       </form>

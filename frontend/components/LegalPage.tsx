@@ -88,7 +88,7 @@ export function LegalPage({ title, updated, summary, sections, other }: LegalPag
               </Link>{' '}
               ও{' '}
               <Link href="/#faq" className={A}>
-                প্রশ্নোত্তর
+                FAQ
               </Link>
               ।
             </p>

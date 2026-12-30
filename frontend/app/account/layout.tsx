@@ -3,8 +3,8 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'অ্যাকাউন্ট',
-  description: 'আপনার UniStream Downloader তথ্য, আজকের ডাউনলোড আর পাসওয়ার্ড।',
+  title: 'Account',
+  description: 'আপনার UniStream Downloader তথ্য, আজকের Download এবং Password।',
   robots: { index: false, follow: false },
 }
 

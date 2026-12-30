@@ -26,7 +26,7 @@ export interface FormatMatrixProps {
   blockedReason: string | null
   /** When set, blocked download buttons stay pressable and call this: a way to get more. */
   onBlockedClick?: () => void
-  /** What that way is called: "টপ-আপ করুন". */
+  /** What that way is called: "Recharge করুন". */
   blockedAction?: string
   /** What a download costs, beside the title. */
   price?: ReactNode
@@ -39,7 +39,7 @@ export interface FormatMatrixProps {
 const BLOCKED_ID = 'downloads-blocked-reason'
 
 function sectionTitle(ext: string): string {
-  return isVideoExt(ext) ? `ভিডিও (${ext.toUpperCase()})` : `শুধু অডিও (${ext.toUpperCase()})`
+  return isVideoExt(ext) ? `Video (${ext.toUpperCase()})` : `Audio (${ext.toUpperCase()})`
 }
 
 /** "12.4 MB", or null when the API couldn't tell. */
@@ -101,12 +101,12 @@ function qualityHints(formats: VideoFormat[]): Record<string, string> {
   const hints: Record<string, string> = {}
   if (!videos.length) return hints
   const top = videos[0]
-  hints[top.format_id] = 'সবচেয়ে পরিষ্কার'
+  hints[top.format_id] = 'Best Quality'
   const hd = videos.find(f => heightOf(f.resolution) === 720)
-  if (hd && hd !== top) hints[hd.format_id] = 'ফোনের জন্য যথেষ্ট'
+  if (hd && hd !== top) hints[hd.format_id] = 'ফোনের জন্য উপযোগী'
   const lowest = videos[videos.length - 1]
   if (videos.length >= 3 && (heightOf(lowest.resolution) ?? 0) <= 360 && !hints[lowest.format_id]) {
-    hints[lowest.format_id] = 'সবচেয়ে ছোট ফাইল'
+    hints[lowest.format_id] = 'সবচেয়ে কম Size'
   }
   return hints
 }
@@ -136,11 +136,11 @@ function ProgressDetails({
         ? `লাইনে অপেক্ষা: আপনি ${progress.position} নম্বরে। নিজে থেকেই শুরু হবে।`
         : 'লাইনে অপেক্ষা: এরপরই আপনার পালা। নিজে থেকেই শুরু হবে।'
       : status === 'starting'
-      ? 'ডাউনলোড প্রস্তুত হচ্ছে…'
+      ? 'Download প্রস্তুত হচ্ছে…'
       : status === 'merging'
       ? audio
         ? 'MP3-তে রূপান্তর হচ্ছে…'
-        : 'ভিডিও আর অডিও জোড়া লাগানো হচ্ছে…'
+        : 'Video এবং Audio জোড়া লাগানো হচ্ছে…'
       : null
   const showEta = progress.eta && progress.eta !== '--:--'
   const showTotal = progress.total_fmt && progress.total_fmt !== '?'
@@ -150,7 +150,7 @@ function ProgressDetails({
       <div
         className="progress-track"
         role="progressbar"
-        aria-label="ডাউনলোডের অগ্রগতি"
+        aria-label="Download-এর অগ্রগতি"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={phase ? undefined : percent}
@@ -229,7 +229,7 @@ function FormatRow({ format, state, hint, suggested, locked, blockedReason, onBl
     action = (
       <span className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-indigo-400">
         <Check className="h-4 w-4" aria-hidden="true" />
-        সেভ হয়েছে
+        Save হয়েছে
       </span>
     )
   } else {
@@ -239,13 +239,13 @@ function FormatRow({ format, state, hint, suggested, locked, blockedReason, onBl
         type="button"
         onClick={press}
         disabled={disabled}
-        aria-label={retry ? `আবার চেষ্টা: ${name} ডাউনলোড` : `${name} ডাউনলোড করুন`}
+        aria-label={retry ? `আবার চেষ্টা: ${name} Download` : `${name} Download করুন`}
         aria-describedby={blockedReason ? BLOCKED_ID : undefined}
-        title={locked ? 'চলমান ডাউনলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন' : blockedReason ?? undefined}
+        title={locked ? 'চলমান Download শেষ হওয়া পর্যন্ত অপেক্ষা করুন' : blockedReason ?? undefined}
         className={`${suggested && !retry ? 'btn-primary' : 'btn-secondary'} btn-sm whitespace-nowrap`}
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
-        <span className="max-[359px]:sr-only">{retry ? 'আবার চেষ্টা' : 'ডাউনলোড'}</span>
+        <span className="max-[359px]:sr-only">{retry ? 'আবার চেষ্টা' : 'Download'}</span>
       </button>
     )
   }
@@ -260,7 +260,7 @@ function FormatRow({ format, state, hint, suggested, locked, blockedReason, onBl
           </p>
           <p className="truncate text-sm text-slate-400 max-sm:hidden">{hint}</p>
           <p className="text-sm tabular-nums text-slate-300 sm:text-right">
-            {size ?? <span className="text-slate-500">সাইজ অজানা</span>}
+            {size ?? <span className="text-slate-500">Size অজানা</span>}
             {hint && <span className="text-slate-400 sm:hidden"> · {hint}</span>}
           </p>
         </div>
@@ -269,7 +269,7 @@ function FormatRow({ format, state, hint, suggested, locked, blockedReason, onBl
 
       {state.status === 'active' && <ProgressDetails progress={state.progress} audio={audio} onCancel={onCancel} />}
       {state.status === 'complete' && (
-        <p className="mt-1.5 text-[13px] text-slate-400">Downloads ফোল্ডার বা ব্রাউজারের ডাউনলোড তালিকায় পাবেন।</p>
+        <p className="mt-1.5 text-[13px] text-slate-400">Downloads Folder বা ব্রাউজারের Download তালিকায় পাবেন।</p>
       )}
       {state.status === 'error' && (
         <p className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-red-300">
@@ -280,7 +280,7 @@ function FormatRow({ format, state, hint, suggested, locked, blockedReason, onBl
               <>
                 {' '}
                 <button type="button" onClick={() => onReport(format, state.message)} className="underline underline-offset-2">
-                  সমস্যাটি জানান
+                  Report করুন
                 </button>
               </>
             )}
@@ -315,10 +315,10 @@ export function FormatMatrix({
   const hasAudio = exts.some(ext => !isVideoExt(ext))
 
   const tabs: { key: Filter; label: string }[] = [
-    { key: 'all', label: 'সব' },
-    // "ভিডিও" while there's one video type (always MP4 today); type names only when they differ.
-    ...videoExts.map(ext => ({ key: ext, label: videoExts.length === 1 ? 'ভিডিও' : ext.toUpperCase() })),
-    ...(hasAudio ? [{ key: 'audio', label: 'শুধু অডিও' }] : []),
+    { key: 'all', label: 'All' },
+    // "Video" while there's one video type (always MP4 today); type names only when they differ.
+    ...videoExts.map(ext => ({ key: ext, label: videoExts.length === 1 ? 'Video' : ext.toUpperCase() })),
+    ...(hasAudio ? [{ key: 'audio', label: 'Audio' }] : []),
   ]
   // A filter from an earlier video may not exist for this one.
   const current = tabs.some(tab => tab.key === filter) ? filter : 'all'
@@ -334,7 +334,7 @@ export function FormatMatrix({
           tabIndex={-1}
           className="text-xl font-semibold text-white outline-none sm:text-[1.375rem]"
         >
-          কোয়ালিটি বেছে নিন
+          Quality নির্বাচন করুন
         </h2>
         {price && <p className="text-[15px]">{price}</p>}
       </div>
@@ -364,15 +364,15 @@ export function FormatMatrix({
       )}
 
       {activeId && (
-        <p className="mt-4 text-sm text-slate-400">শেষ না হওয়া পর্যন্ত এই পেজ খোলা রাখুন। শেষ হলে অন্য কোয়ালিটিও নামাতে পারবেন।</p>
+        <p className="mt-4 text-sm text-slate-400">শেষ না হওয়া পর্যন্ত এই পেজ খোলা রাখুন। শেষ হলে অন্য Quality-ও Download করতে পারবেন।</p>
       )}
 
       {formats.length === 0 ? (
         <div className="surface-card mt-4">
           <EmptyState
             icon={Video}
-            title="এখানে ডাউনলোড করার মতো কিছু নেই"
-            description="এই লিংকে ডাউনলোডযোগ্য ভিডিও বা অডিও নেই। লাইভ স্ট্রিম আর প্রাইভেট ভিডিও নামানো যায় না।"
+            title="এখানে Download করার মতো কিছু নেই"
+            description="এই Link-এ Download-যোগ্য Video বা Audio নেই। লাইভ স্ট্রিম এবং Private Video Download করা যায় না।"
           />
         </div>
       ) : (
@@ -401,7 +401,7 @@ export function FormatMatrix({
       )}
 
       <p className="mt-4 text-sm leading-relaxed text-slate-400">
-        ফাইলের সাইজ আনুমানিক। {countingNote} শুধু সেসব ভিডিও নামান যেগুলো রাখার অধিকার আপনার আছে।
+        File-এর Size আনুমানিক। {countingNote} শুধু সেসব Video Download করুন যেগুলো রাখার অধিকার আপনার আছে।
       </p>
     </section>
   )

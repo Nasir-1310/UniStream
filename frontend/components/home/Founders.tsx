@@ -13,27 +13,30 @@ export function FoundersSection() {
     <section id="about" aria-labelledby="about-title" className="scroll-mt-16 border-t border-line">
       <div className="container-page section-y lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
         <h2 id="about-title" className="section-title">
-          প্রতিষ্ঠাতা ও মালিক
+          Leadership
         </h2>
         <div className="mt-3 lg:mt-1">
-          <p className="max-w-xl text-base leading-relaxed">UniStream আমরা দুজন মিলে বানিয়েছি, চালাইও আমরাই।</p>
+          <p className="max-w-xl text-base leading-relaxed">
+            UniStream একটি স্বাধীন উদ্যোগ। প্রতিষ্ঠা ও পরিচালনায় আছেন University of Dhaka-এর দুজন শিক্ষার্থী।
+          </p>
           <ul className="mt-6 grid gap-x-10 sm:grid-cols-2">
-            {OWNERS.map(({ name, phone }) => (
+            {OWNERS.map(({ name, role, whatsapp, phone }) => (
               <li key={name} className="border-t border-line py-4 sm:pb-0">
                 <p className="text-lg font-semibold text-white">{name}</p>
-                <p className="mt-1 text-[15px] leading-relaxed text-slate-400">{INSTITUTE}</p>
-                {phone && (
-                  <p className="mt-1.5 flex flex-wrap gap-x-6 text-[15px]">
-                    <a href={callLink(phone)} className={numberClass} aria-label={`${name}-কে কল করুন: ${phone}`}>
+                <p className="mt-0.5 text-[15px] font-medium text-indigo-400">{role}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-slate-400">{INSTITUTE}</p>
+                <p className="mt-1.5 flex flex-wrap gap-x-6 text-[15px]">
+                  <a href={whatsappLink(whatsapp)} target="_blank" rel="noopener noreferrer" className={numberClass} aria-label={`${name}, WhatsApp: ${whatsapp}`}>
+                    <WhatsAppIcon className="h-[18px] w-[18px] text-[#1fa855]" />
+                    {whatsapp}
+                  </a>
+                  {phone && (
+                    <a href={callLink(phone)} className={numberClass} aria-label={`${name}, Phone: ${phone}`}>
                       <Phone className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                      {phone}
+                      Call
                     </a>
-                    <a href={whatsappLink(phone)} target="_blank" rel="noopener noreferrer" className={numberClass} aria-label={`${name}-কে WhatsApp-এ লিখুন: ${phone}`}>
-                      <WhatsAppIcon className="h-[18px] w-[18px] text-[#1fa855]" />
-                      WhatsApp
-                    </a>
-                  </p>
-                )}
+                  )}
+                </p>
               </li>
             ))}
           </ul>

@@ -85,7 +85,7 @@ export function HeroSlider({ rules, onOpenAuth }: { rules: CreditRules; onOpenAu
     <section
       ref={root}
       aria-roledescription="carousel"
-      aria-label="UniStream দিয়ে যা করা যায়"
+      aria-label="UniStream-এর সুবিধাসমূহ"
       // Sideways swipes are ours: without this the browser may go back a page.
       className="relative touch-pan-y touch-pinch-zoom overflow-hidden border-b border-line"
       onTouchStart={event => {
@@ -153,7 +153,7 @@ export function HeroSlider({ rules, onOpenAuth }: { rules: CreditRules; onOpenAu
         <div className="container-page">
           <div
             role="group"
-            aria-label="স্লাইড বদলান"
+            aria-label="স্লাইড পরিবর্তন করুন"
             className="flex items-center gap-1 pb-3 sm:pointer-events-auto sm:w-[calc(50%-1.5rem)] sm:pb-0 lg:w-[25rem] xl:w-[31rem]"
             {...hold}
           >
@@ -209,32 +209,32 @@ function slidesFor(rules: CreditRules, installed: boolean, onOpenAuth: (tab: Aut
   const slides: Slide[] = [
     {
       id: 'video',
-      label: 'ভিডিও',
-      title: 'YouTube, Facebook ও Instagram থেকে ভিডিও আর ছবি নামান',
-      text: 'লিংক পেস্ট করুন, কোয়ালিটি বেছে নিন, সেভ করুন। ভিডিও 4K পর্যন্ত, আর গান চাইলে শুধু MP3।',
-      alt: 'ল্যাপটপ আর ফোনে UniStream-এর ডাউনলোড পেজ খোলা',
+      label: 'Video',
+      title: 'YouTube, Facebook ও Instagram থেকে Video ও Photo Download',
+      text: 'Link Paste করে পছন্দের Quality নির্বাচন করুন। 4K পর্যন্ত Video এবং MP3 Audio, সবকিছু এক জায়গায়।',
+      alt: 'ল্যাপটপ এবং ফোনে UniStream-এর Download পেজ খোলা',
       tone: '#e4e7e2',
       actions: (
         <>
-          {openAccount('নতুন অ্যাকাউন্ট খুলুন')}
+          {openAccount('Create Account')}
           <button type="button" onClick={() => onOpenAuth('signin')} className="btn-secondary">
-            সাইন ইন
+            Sign in
           </button>
         </>
       ),
     },
     {
       id: 'photos',
-      label: 'ছবি',
-      title: 'পোস্টের সব ছবি একসাথে নামান',
-      text: 'Facebook পোস্ট বা অ্যালবামের লিংক দিন। কোন ছবিগুলো চান বেছে নিন, তারপর আলাদা ফাইলে, ZIP-এ বা PDF-এ সেভ করুন।',
+      label: 'Photo',
+      title: 'সম্পূর্ণ Facebook Album, এক Download-এ',
+      text: 'Facebook Post বা Album-এর Link দিন, প্রয়োজনীয় ছবি নির্বাচন করুন এবং আলাদা File, ZIP অথবা PDF হিসেবে Save করুন।',
       alt: 'ফোনে 9টি ছবি বাছাই করা, চারপাশে সেই ছবিগুলোর প্রিন্ট',
       tone: '#e2e7e3',
       actions: (
         <>
-          {openAccount('শুরু করুন')}
+          {openAccount('Get Started')}
           <a href="#platforms" className="btn-secondary">
-            কী কী নামানো যায়
+            Supported Platforms
           </a>
         </>
       ),
@@ -243,9 +243,9 @@ function slidesFor(rules: CreditRules, installed: boolean, onOpenAuth: (tab: Aut
   if (!installed) {
     slides.push({
       id: 'app',
-      label: 'অ্যাপ',
-      title: 'ফোনে অ্যাপ হিসেবে রাখুন',
-      text: 'এক চাপে হোম স্ক্রিনে UniStream চলে আসবে। Play Store লাগে না, ফোনের জায়গাও প্রায় নেয় না।',
+      label: 'App',
+      title: 'UniStream এখন আপনার ফোনে App হিসেবে',
+      text: 'এক ক্লিকে Install করুন এবং হোম স্ক্রিন থেকে সরাসরি ব্যবহার করুন। Play Store-এর প্রয়োজন নেই।',
       alt: 'ফোনের হোম স্ক্রিনে UniStream আইকন, পাশে বড় করে সেই আইকন',
       tone: '#dfe5e8',
       actions: <InstallButton />,
@@ -256,16 +256,16 @@ function slidesFor(rules: CreditRules, installed: boolean, onOpenAuth: (tab: Aut
     const free = rules.free_credits > 0
     slides.push({
       id: 'credits',
-      label: 'ক্রেডিট',
-      title: `${takaOf(rules, topup)} দিলে ${creditsBn(topup)}`,
-      text: `${rules.video_minutes} মিনিট ভিডিওতে লাগে ${creditsBn(rules.video_credits)}, ${rules.photo_pages}টি ছবিতে ${creditsBn(rules.photo_credits)}। টাকা দেবেন বিকাশে, ক্রেডিটের মেয়াদ নেই।${free ? ` শুরুতে ${creditsBn(rules.free_credits)} ফ্রি।` : ''}`,
-      alt: 'ফোনে ক্রেডিট পেজ, পাশে UniStream-এর চিহ্ন দেওয়া সোনালি কয়েন',
+      label: 'Credit',
+      title: `মাত্র ${takaOf(rules, topup)}-এ ${creditsBn(topup)}`,
+      text: `bKash Send Money-তে সহজ Recharge। ${rules.video_minutes} মিনিটের Video ${creditsBn(rules.video_credits)}, ${rules.photo_pages}টি ছবি ${creditsBn(rules.photo_credits)}।${free ? ` নতুন Account-এ ${creditsBn(rules.free_credits)} Free।` : ''}`,
+      alt: 'ফোনে Credit পেজ, পাশে UniStream-এর চিহ্ন দেওয়া সোনালি কয়েন',
       tone: '#e6e4e0',
       actions: (
         <>
-          {openAccount(free ? 'ফ্রি ক্রেডিট নিন' : 'নতুন অ্যাকাউন্ট খুলুন')}
+          {openAccount(free ? 'Get Free Credit' : 'Create Account')}
           <a href="#price" className="btn-secondary">
-            দাম দেখুন
+            View Pricing
           </a>
         </>
       ),

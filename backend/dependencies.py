@@ -34,12 +34,12 @@ import storage
 
 SESSION_EXPIRED_MESSAGE = "Your session has expired. Please sign in again."
 PENDING_MESSAGE = (
-    "Your account is waiting for admin approval. You'll get an email when it's approved."
+    "Your account is waiting for approval. You'll get an email when it's approved."
 )
 PENDING_WHATSAPP_MESSAGE = (
-    "Your account is waiting for admin approval. You'll get your password on WhatsApp when it's approved."
+    "Your account is waiting for approval. You'll get your password on WhatsApp when it's approved."
 )
-BLOCKED_MESSAGE = "Your account has been blocked. Contact the administrator."
+BLOCKED_MESSAGE = "Your account has been blocked. Please contact our team."
 INTERNAL_ERROR_MESSAGE = "Something went wrong on our side. Please try again in a moment."
 
 DEFAULT_DAILY_LIMIT = 4
@@ -432,7 +432,7 @@ def limit_message(limit: int, used: int) -> str:
     """Why no download can start now. The frontend shows the quota banner for
     messages that mention "downloads for today", so keep that wording."""
     if limit == 0:
-        return "Downloads are turned off for your account. Contact the administrator."
+        return "Downloads are turned off for your account. Please contact our team."
     resets = f"Your limit resets at {reset_time_text()}."
     if used >= limit:
         if limit == 1:

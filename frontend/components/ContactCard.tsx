@@ -21,32 +21,32 @@ export function ContactSection() {
     <section aria-labelledby="contact-title" id="contact" className="scroll-mt-16 border-t border-line">
       <div className="container-page section-y lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
         <h2 id="contact-title" className="section-title">
-          যোগাযোগ
+          Contact
         </h2>
         <div className="mt-3 lg:mt-1">
           <p className="max-w-xl text-base leading-relaxed">
-            অ্যাকাউন্ট, পেমেন্ট বা ডাউনলোড নিয়ে সমস্যা হলে লিখুন বা কল করুন, আমরা নিজেরাই উত্তর দিই।
+            Account, Payment বা Download সংক্রান্ত যেকোনো প্রয়োজনে আমাদের Support টিমের সাথে যোগাযোগ করুন।
           </p>
           <div className="mt-5 grid max-w-2xl gap-2.5 sm:grid-cols-2">
-            <a href={CONTACT.whatsappLink} target="_blank" rel="noopener noreferrer" className="btn-secondary" aria-label={`WhatsApp-এ মেসেজ দিন: ${CONTACT.whatsapp}`}>
+            <a href={CONTACT.whatsappLink} target="_blank" rel="noopener noreferrer" className="btn-secondary" aria-label={`WhatsApp: ${CONTACT.whatsapp}`}>
               <WhatsAppIcon className="h-5 w-5 text-[#1fa855]" />
               {CONTACT.whatsapp}
             </a>
             {OWNERS.map(({ phone }) =>
               phone ? (
                 <Fragment key={phone}>
-                  <a href={whatsappLink(phone)} target="_blank" rel="noopener noreferrer" className="btn-secondary" aria-label={`WhatsApp-এ মেসেজ দিন: ${phone}`}>
+                  <a href={whatsappLink(phone)} target="_blank" rel="noopener noreferrer" className="btn-secondary" aria-label={`WhatsApp: ${phone}`}>
                     <WhatsAppIcon className="h-5 w-5 text-[#1fa855]" />
                     {phone}
                   </a>
                   <a href={callLink(phone)} className="btn-secondary">
                     <Phone className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
-                    কল করুন: {phone}
+                    Call: {phone}
                   </a>
                 </Fragment>
               ) : null,
             )}
-            <a href={CONTACT_MAILTO} className="btn-secondary max-sm:px-3" aria-label={`ইমেইল পাঠান: ${CONTACT.email}`}>
+            <a href={CONTACT_MAILTO} className="btn-secondary max-sm:px-3" aria-label={`Email: ${CONTACT.email}`}>
               <Mail className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
               <span className="[overflow-wrap:anywhere]">{CONTACT.email}</span>
             </a>

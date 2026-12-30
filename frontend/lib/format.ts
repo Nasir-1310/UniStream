@@ -159,7 +159,7 @@ export function formatRelativeBn(value: DateInput, now: number = Date.now()): st
   return formatDateBn(date, { time: false })
 }
 
-/** "3টি ডাউনলোড": Bangla has no plural forms, only the counter -টি. */
+/** "3টি Download": Bangla has no plural forms, only the counter -টি. */
 export function countBn(count: number, noun: string): string {
   return `${formatNumber(count)}টি ${noun}`
 }

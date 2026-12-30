@@ -3,8 +3,8 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'ক্রেডিট ও টপ-আপ',
-  description: 'আপনার ক্রেডিট, বিকাশে টপ-আপ আর খরচের হিসাব।',
+  title: 'Credits ও Recharge',
+  description: 'আপনার Credit, bKash-এ Recharge এবং ব্যবহারের বিবরণ।',
   robots: { index: false, follow: false },
 }
 

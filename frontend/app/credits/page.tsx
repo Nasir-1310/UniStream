@@ -52,7 +52,7 @@ export default function CreditsPage() {
       }
     } catch (err) {
       setFailure({
-        text: apiErrorMessage(err, 'হিসাব আনা যায়নি। আবার চেষ্টা করুন।'),
+        text: apiErrorMessage(err, 'তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।'),
         off: apiErrorStatus(err) === 404,
       })
     }
@@ -82,9 +82,9 @@ export default function CreditsPage() {
   if (failure && !overview) {
     content = failure.off ? (
       <p className="text-[15px] leading-relaxed">
-        এখন ক্রেডিট ছাড়াই ডাউনলোড করা যায়।{' '}
+        এখন Credit ছাড়াই Download করা যায়।{' '}
         <Link href="/download" className="text-link">
-          ডাউনলোড পেজে যান
+          Download পেজে যান
         </Link>
       </p>
     ) : (
@@ -96,14 +96,14 @@ export default function CreditsPage() {
   } else if (!user && error && !loading) {
     content = (
       <div className="max-w-md">
-        <Alert tone="danger" title="আপনার অ্যাকাউন্ট লোড করা যায়নি">
+        <Alert tone="danger" title="আপনার Account লোড করা যায়নি">
           {error}
         </Alert>
         <RetryButton onClick={() => refresh().catch(() => undefined)} />
       </div>
     )
   } else if (!overview) {
-    content = <PageLoader label="হিসাব আনা হচ্ছে…" />
+    content = <PageLoader label="লোড হচ্ছে…" />
   } else {
     content = <Credits overview={overview} history={history} page={page} onPage={setPage} onChanged={() => void load()} />
   }
@@ -112,7 +112,7 @@ export default function CreditsPage() {
     <div className="flex min-h-svh flex-col">
       <Navbar />
       <main id="main" className="container-page flex-1 py-8 sm:py-12">
-        <h1 className="text-[1.625rem] font-semibold text-white sm:text-3xl">ক্রেডিট</h1>
+        <h1 className="text-[1.625rem] font-semibold text-white sm:text-3xl">Credits</h1>
         <div className="mt-6">{content}</div>
       </main>
       <Footer />
@@ -140,10 +140,10 @@ interface CreditsProps {
 function Credits({ overview, history, page, onPage, onChanged }: CreditsProps) {
   const toast = useToast()
   const { rules, balance, used, topups } = overview
-  const minutes = rules.video_credits ? Math.floor(balance / rules.video_credits) * rules.video_minutes : 0
+  const minutes = rules.video_credits ? Math.floor((balance * rules.video_minutes) / rules.video_credits) : 0
 
   function sent(topup: Topup) {
-    toast.success('জমা হয়েছে', { description: `মিলিয়ে দেখা হলে ${creditsBn(topup.credits)} যোগ হবে।` })
+    toast.success('Payment জমা হয়েছে', { description: `যাচাইয়ের পর ${creditsBn(topup.credits)} যুক্ত হবে।` })
     onChanged()
   }
 
@@ -151,15 +151,15 @@ function Credits({ overview, history, page, onPage, onChanged }: CreditsProps) {
     <>
       <dl className="flex flex-wrap gap-x-14 gap-y-5 border-y border-line py-6">
         <div>
-          <dt className="text-sm text-slate-400">এখন আছে</dt>
+          <dt className="text-sm text-slate-400">বর্তমান Balance</dt>
           <dd className="mt-0.5 text-4xl font-semibold tabular-nums text-white">{formatNumber(balance)}</dd>
           <dd className="mt-1 text-sm text-slate-400">
             {takaOf(rules, balance)}
-            {minutes > 0 && ` · ${formatNumber(minutes)} মিনিট ভিডিওর সমান`}
+            {minutes > 0 && ` · ${formatNumber(minutes)} মিনিট Video-র সমান`}
           </dd>
         </div>
         <div>
-          <dt className="text-sm text-slate-400">এ পর্যন্ত খরচ</dt>
+          <dt className="text-sm text-slate-400">মোট ব্যবহৃত</dt>
           <dd className="mt-0.5 text-4xl font-semibold tabular-nums text-white">{formatNumber(used)}</dd>
           <dd className="mt-1 text-sm text-slate-400">{takaOf(rules, used)}</dd>
         </div>
@@ -168,18 +168,18 @@ function Credits({ overview, history, page, onPage, onChanged }: CreditsProps) {
       <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-20">
         <section aria-labelledby="topup-title">
           <h2 id="topup-title" className="text-xl font-semibold text-white">
-            বিকাশে টপ-আপ
+            bKash Recharge
           </h2>
           <p className="mb-5 mt-1 text-[15px]">
-            {takaOf(rules, rules.credits_per_taka * rules.min_topup_taka)} ={' '}
-            {creditsBn(rules.credits_per_taka * rules.min_topup_taka)}। মেয়াদ নেই।
+            {takaOf(rules, rules.credits_per_taka * rules.min_topup_taka)} Send Money করলে{' '}
+            {creditsBn(rules.credits_per_taka * rules.min_topup_taka)}। Credit-এর কোনো মেয়াদ নেই।
           </p>
           <TopupForm rules={rules} onSent={sent} />
         </section>
 
         <section aria-labelledby="prices-title">
           <h2 id="prices-title" className="text-xl font-semibold text-white">
-            কিসে কত লাগে
+            Pricing
           </h2>
           <div className="mt-3">
             <PriceTable rules={rules} />
@@ -194,16 +194,16 @@ function Credits({ overview, history, page, onPage, onChanged }: CreditsProps) {
 }
 
 const TOPUP_STATUS: Record<TopupStatus, { tone: BadgeTone; label: string }> = {
-  pending: { tone: 'warning', label: 'যাচাই হচ্ছে' },
-  approved: { tone: 'success', label: 'যোগ হয়েছে' },
-  rejected: { tone: 'danger', label: 'গ্রহণ হয়নি' },
+  pending: { tone: 'warning', label: 'Pending' },
+  approved: { tone: 'success', label: 'Approved' },
+  rejected: { tone: 'danger', label: 'Rejected' },
 }
 
 function Topups({ topups }: { topups: Topup[] }) {
   return (
     <section aria-labelledby="payments-title" className="mt-14">
       <h2 id="payments-title" className="text-xl font-semibold text-white">
-        পাঠানো টাকা
+        Payment History
       </h2>
       <ul className="mt-3">
         {topups.map(topup => {
@@ -231,11 +231,11 @@ function Topups({ topups }: { topups: Topup[] }) {
 }
 
 const ENTRY: Record<CreditEntryKind, string> = {
-  welcome: 'নতুন অ্যাকাউন্টের ফ্রি ক্রেডিট',
-  topup: 'টপ-আপ',
-  download: 'ডাউনলোড',
-  refund: 'ফেরত',
-  adjust: 'অ্যাডমিন বদলেছেন',
+  welcome: 'Welcome Credit',
+  topup: 'Recharge',
+  download: 'Download',
+  refund: 'Refund',
+  adjust: 'Adjustment',
 }
 
 /** "16 photos (PDF) · Title" and "Photo · Title", as the API writes them, in Bangla. */
@@ -248,7 +248,7 @@ function History({ history, page, onPage }: { history: Paginated<CreditEntry>; p
   return (
     <section aria-labelledby="history-title" className="mt-14">
       <h2 id="history-title" className="text-xl font-semibold text-white">
-        হিসাব
+        Credit History
       </h2>
       {history.items.length === 0 ? (
         <p className="mt-3 border-t border-line py-4 text-[15px] text-slate-400">এখনো কোনো লেনদেন নেই।</p>
@@ -256,15 +256,15 @@ function History({ history, page, onPage }: { history: Paginated<CreditEntry>; p
         <table className="table-plain mt-3">
           <thead>
             <tr>
-              <th scope="col">কী</th>
+              <th scope="col">বিবরণ</th>
               <th scope="col" className="max-sm:hidden">
-                কখন
+                তারিখ
               </th>
               <th scope="col" className="!text-right">
-                ক্রেডিট
+                Credit
               </th>
               <th scope="col" className="!text-right">
-                বাকি
+                Balance
               </th>
             </tr>
           </thead>
@@ -288,16 +288,16 @@ function History({ history, page, onPage }: { history: Paginated<CreditEntry>; p
         </table>
       )}
       {pages > 1 && (
-        <nav aria-label="হিসাবের পাতা" className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm text-slate-400">
+        <nav aria-label="Credit History" className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm text-slate-400">
           <span className="tabular-nums">
-            পাতা {page} / {pages}
+            Page {page} / {pages}
           </span>
           <span className="flex gap-2">
             <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} className="btn-outline">
-              আগের
+              Previous
             </button>
             <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages} className="btn-outline">
-              পরের
+              Next
             </button>
           </span>
         </nav>

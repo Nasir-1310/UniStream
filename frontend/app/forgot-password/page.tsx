@@ -22,7 +22,7 @@ import { bnError, translateServerText } from '@/lib/serverText'
 /** Seconds before "Resend" is offered again (the API allows 3 links per email per hour). */
 const RESEND_COOLDOWN = 60
 const FALLBACK_MESSAGE =
-  'এই ইমেইলে কোনো অনুমোদিত অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হচ্ছে। ইনবক্স আর Spam ফোল্ডার দেখুন।'
+  'এই Email-এ কোনো অনুমোদিত Account থাকলে Reset Link পাঠানো হচ্ছে। ইনবক্স এবং Spam Folder দেখুন।'
 
 /**
  * Set `.current` to an element in a submit handler; it gets focus once `busy`
@@ -99,7 +99,7 @@ function ForgotPasswordForm() {
       if (sentTo) focusAfterRef.current = headingRef.current
     } catch (err) {
       setError({
-        message: apiErrorMessage(err, 'লিংক পাঠানো যায়নি। আবার চেষ্টা করুন।'),
+        message: apiErrorMessage(err, 'Link পাঠানো যায়নি। আবার চেষ্টা করুন।'),
         status: apiErrorStatus(err),
       })
       focusAfterRef.current = sentTo ? headingRef.current : emailRef.current
@@ -122,15 +122,15 @@ function ForgotPasswordForm() {
     return (
       <div>
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold text-white sm:text-[1.75rem] outline-none">
-          ইমেইল দেখুন
+          Email দেখুন
         </h1>
         <p className="mt-2 text-[15px] leading-relaxed">{message}</p>
 
         <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-relaxed marker:text-slate-600">
           <li>
             <span>
-              পাঠানো হয়েছে <span className="break-all text-white">{sentTo}</span> ঠিকানায়। লিংকটি{' '}
-              60 মিনিট কার্যকর থাকবে, আর একবারই ব্যবহার করা যাবে।
+              পাঠানো হয়েছে <span className="break-all text-white">{sentTo}</span> ঠিকানায়। Link-টি{' '}
+              60 মিনিট কার্যকর থাকবে, এবং একবারই ব্যবহার করা যাবে।
             </span>
           </li>
           <li>
@@ -138,8 +138,8 @@ function ForgotPasswordForm() {
           </li>
           <li>
             <span>
-              লিংক শুধু অনুমোদিত অ্যাকাউন্টে পাঠানো হয়। এখনো অনুমোদনের অপেক্ষায়? অ্যাডমিন অনুমোদন দিলেই ইমেইলে
-              পাসওয়ার্ড পাবেন।
+              Link শুধু অনুমোদিত Account-এ পাঠানো হয়। এখনো অনুমোদনের অপেক্ষায়? অনুমোদনের পর Email-এ
+              Password পাবেন।
             </span>
           </li>
         </ul>
@@ -152,7 +152,7 @@ function ForgotPasswordForm() {
 
         <div className="mt-6 grid gap-2.5">
           <Link href="/#auth" className="btn-primary w-full">
-            সাইন ইনে ফিরে যান
+            Sign in-এ ফিরে যান
           </Link>
           <button
             type="button"
@@ -166,7 +166,7 @@ function ForgotPasswordForm() {
                 <span className="tabular-nums">{cooldown}</span> সেকেন্ড পর আবার পাঠানো যাবে
               </span>
             ) : (
-              'আবার লিংক পাঠান'
+              'আবার Link পাঠান'
             )}
           </button>
           <button
@@ -178,7 +178,7 @@ function ForgotPasswordForm() {
             }}
             className="btn-ghost w-full"
           >
-            অন্য ইমেইল দিন
+            অন্য Email দিন
           </button>
         </div>
       </div>
@@ -188,9 +188,9 @@ function ForgotPasswordForm() {
   if (!emailOn) {
     return (
       <div>
-        <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">পাসওয়ার্ড ভুলে গেছেন?</h1>
+        <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">Password ভুলে গেছেন?</h1>
         <p className="mt-2 text-[15px] leading-relaxed">
-          WhatsApp-এ আপনার মোবাইল নম্বর জানান, নতুন পাসওয়ার্ড পাঠিয়ে দেব।
+          WhatsApp-এ আপনার মোবাইল নম্বর জানান, নতুন Password পাঠিয়ে দেওয়া হবে।
         </p>
         <a href={CONTACT.whatsappLink} target="_blank" rel="noopener noreferrer" className="btn-primary mt-6 w-full">
           <WhatsAppIcon className="h-5 w-5" />
@@ -198,7 +198,7 @@ function ForgotPasswordForm() {
         </a>
         <p className="mt-6 text-[15px]">
           <Link href="/#auth" className="text-link link-tap">
-            সাইন ইনে ফিরে যান
+            Sign in-এ ফিরে যান
           </Link>
         </p>
       </div>
@@ -207,9 +207,9 @@ function ForgotPasswordForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate aria-describedby="forgot-intro">
-      <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">পাসওয়ার্ড ভুলে গেছেন?</h1>
+      <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">Password ভুলে গেছেন?</h1>
       <p id="forgot-intro" className="mb-6 mt-2 text-[15px] leading-relaxed">
-        অ্যাকাউন্টের ইমেইল দিন, নতুন পাসওয়ার্ড দেওয়ার লিংক পাঠিয়ে দেব।
+        Account-এর Email দিন, নতুন Password দেওয়ার Link পাঠিয়ে দেওয়া হবে।
       </p>
       {error && (
         <Alert tone={error.status === 429 ? 'warning' : 'danger'} className="mb-4" onDismiss={() => setError(null)}>
@@ -219,7 +219,7 @@ function ForgotPasswordForm() {
 
       <Field
         htmlFor="forgot-email"
-        label="ইমেইল ঠিকানা"
+        label="Email ঠিকানা"
         error={emailError}
       >
         <input
@@ -250,23 +250,23 @@ function ForgotPasswordForm() {
       <button type="submit" className="btn-primary w-full mt-6" disabled={submitting}>
         {submitting ? (
           <>
-            <Spinner size="sm" label={null} /> লিংক পাঠানো হচ্ছে…
+            <Spinner size="sm" label={null} /> Link পাঠানো হচ্ছে…
           </>
         ) : (
-          'রিসেট লিংক পাঠান'
+          'Reset Link পাঠান'
         )}
       </button>
 
       <p className="mt-8 border-t border-line pt-5 text-[15px] leading-relaxed">
-        ইমেইল ছাড়া অ্যাকাউন্ট খুলেছেন?{' '}
+        Email ছাড়া Account খুলেছেন?{' '}
         <a href={CONTACT.whatsappLink} target="_blank" rel="noopener noreferrer" className="text-link">
           WhatsApp-এ
         </a>{' '}
-        আপনার মোবাইল নম্বর জানান, নতুন পাসওয়ার্ড পাঠিয়ে দেব।
+        আপনার মোবাইল নম্বর জানান, নতুন Password পাঠিয়ে দেওয়া হবে।
       </p>
       <p className="mt-3 text-[15px]">
         <Link href="/#auth" className="text-link link-tap">
-          সাইন ইনে ফিরে যান
+          Sign in-এ ফিরে যান
         </Link>
       </p>
     </form>

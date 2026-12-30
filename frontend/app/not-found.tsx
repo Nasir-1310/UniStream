@@ -9,7 +9,7 @@ import Footer from '@/components/Footer'
 
 export const metadata: Metadata = {
   title: 'পেজ পাওয়া যায়নি',
-  description: 'এই পেজটি নেই। UniStream Downloader-এর হোম পেজে যান বা ভিডিও ও ছবি ডাউনলোড করুন।',
+  description: 'এই পেজটি নেই। UniStream Downloader-এর হোম পেজে যান বা Video ও Photo Download করুন।',
   robots: { index: false, follow: false },
 }
 
@@ -23,9 +23,9 @@ export default function NotFound() {
         </p>
         <h1 className="mt-1 text-[1.75rem] font-semibold text-white sm:text-4xl">পেজটি খুঁজে পাওয়া যায়নি</h1>
         <p className="mt-3 max-w-lg text-base leading-relaxed">
-          লিংকটি হয়তো ভুল লেখা হয়েছে, বা পেজটি সরে গেছে। পাসওয়ার্ড রিসেটের লিংক 60 মিনিট পর কাজ করে না, তখন{' '}
+          Link-টি হয়তো ভুল লেখা হয়েছে, বা পেজটি সরে গেছে। Password Reset-এর Link 60 মিনিট পর কাজ করে না, তখন{' '}
           <Link href="/forgot-password" className="text-link">
-            নতুন লিংক চেয়ে নিন
+            নতুন Link চেয়ে নিন
           </Link>
           ।
         </p>
@@ -34,7 +34,7 @@ export default function NotFound() {
             হোম পেজ
           </Link>
           <Link href="/download" className="btn-secondary">
-            ডাউনলোড পেজ
+            Download পেজ
           </Link>
         </div>
       </main>

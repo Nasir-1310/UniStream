@@ -21,12 +21,12 @@ export interface QuotaLineProps {
   usage: Usage
   /** Current time from useClock(); 0 until known. */
   now: number
-  /** Limit reached: "আরও ডাউনলোড চাই" (opens the subscription contact). */
+  /** Limit reached: "Download Limit বাড়ান" (opens the subscription contact). */
   onMore: () => void
 }
 
 export function QuotaLine({ usage, now, onMore }: QuotaLineProps) {
-  if (usage.limit === null) return <p className="mt-1 text-[15px]">আপনার ডাউনলোডের কোনো সীমা নেই</p>
+  if (usage.limit === null) return <p className="mt-1 text-[15px]">আপনার Download-এর কোনো সীমা নেই</p>
 
   const limit = usage.limit
   const remaining = Math.max(0, usage.remaining ?? limit - usage.used)
@@ -34,7 +34,7 @@ export function QuotaLine({ usage, now, onMore }: QuotaLineProps) {
   return (
     <p className="mt-1 text-[15px]">
       {limit === 0 ? (
-        'আপনার অ্যাকাউন্টে এখন ডাউনলোড বন্ধ আছে'
+        'আপনার Account-এ এখন Download বন্ধ আছে'
       ) : (
         <>
           আজ {formatNumber(limit)}টির মধ্যে <span className="font-semibold tabular-nums text-white">{formatNumber(remaining)}টি</span> বাকি
@@ -43,7 +43,7 @@ export function QuotaLine({ usage, now, onMore }: QuotaLineProps) {
       )}
       {remaining === 0 && (
         <button type="button" onClick={onMore} aria-haspopup="dialog" className="text-link link-tap ml-2">
-          আরও ডাউনলোড চাই
+          Download Limit বাড়ান
         </button>
       )}
     </p>

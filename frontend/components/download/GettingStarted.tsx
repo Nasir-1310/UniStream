@@ -7,15 +7,15 @@ import { PlatformIcon } from '@/components/ui'
 import { PLATFORMS, PLATFORM_LABELS, type Platform } from '@/lib/validation'
 
 const STEPS = [
-  'YouTube, Facebook বা Instagram অ্যাপে Share চেপে Copy link চাপুন।',
-  'ওপরের বক্সে পেস্ট করে “খুঁজুন” চাপুন। ভিডিওর কোয়ালিটি বা পোস্টের ছবিগুলো চলে আসবে।',
-  'যেটা দরকার সেটার ডাউনলোড চাপুন। ফাইল আপনার Downloads ফোল্ডারে যাবে।',
+  'YouTube, Facebook বা Instagram App-এ Share চেপে Copy link নির্বাচন করুন।',
+  'ওপরের বক্সে Paste করে “Search”-এ ক্লিক করুন। Video-র Quality বা Post-এর ছবিগুলো চলে আসবে।',
+  'যেটা দরকার সেটার Download-এ ক্লিক করুন। File আপনার Downloads Folder-এ যাবে।',
 ]
 
 const PLATFORM_NOTES: Record<Platform, string> = {
-  youtube: 'ভিডিও ও Shorts 4K পর্যন্ত, বা শুধু MP3',
-  facebook: 'ভিডিও, Reels, পোস্ট ও অ্যালবামের ছবি',
-  instagram: 'Reels ও ভিডিও পোস্ট',
+  youtube: 'Video ও Shorts 4K পর্যন্ত, বা শুধু MP3',
+  facebook: 'Video, Reels, Post ও Album-এর ছবি',
+  instagram: 'Reels ও Video',
 }
 
 export function GettingStarted() {
@@ -23,7 +23,7 @@ export function GettingStarted() {
     <div className="grid gap-10 md:grid-cols-2 md:gap-16">
       <section aria-labelledby="start-title">
         <h2 id="start-title" className="text-base font-semibold text-white">
-          কীভাবে নামাবেন
+          কীভাবে Download করবেন
         </h2>
         <ol className="mt-3 text-[15px] leading-relaxed">
           {STEPS.map((step, index) => (
@@ -38,7 +38,7 @@ export function GettingStarted() {
       </section>
       <section aria-labelledby="sites-title">
         <h2 id="sites-title" className="text-base font-semibold text-white">
-          কোথা থেকে কী
+          Supported Platforms
         </h2>
         <ul className="mt-3 text-[15px] leading-relaxed">
           {PLATFORMS.map(platform => (
@@ -52,7 +52,7 @@ export function GettingStarted() {
           ))}
         </ul>
         <p className="border-t border-line pt-3 text-sm leading-relaxed text-slate-400">
-          প্রাইভেট, শুধু বন্ধুদের জন্য বা বয়সসীমা দেওয়া পোস্ট নামানো যায় না।
+          Private, শুধু বন্ধুদের জন্য বা বয়সসীমা দেওয়া Post Download করা যায় না।
         </p>
       </section>
     </div>

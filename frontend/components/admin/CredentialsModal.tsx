@@ -25,15 +25,15 @@ export function credentialsMessage(entry: CredentialsEntry, origin: string): str
   const lines = [
     name ? `হ্যালো ${name},` : 'হ্যালো,',
     '',
-    'আপনার UniStream Downloader অ্যাকাউন্ট চালু হয়েছে।',
-    `সাইন ইন: ${origin || 'UniStream Downloader ওয়েবসাইট'}/`,
+    'আপনার UniStream Downloader Account চালু হয়েছে।',
+    `Sign in: ${origin || 'UniStream Downloader ওয়েবসাইট'}/`,
   ]
   if (user.phone) lines.push(`মোবাইল: ${formatPhone(user.phone)}`)
-  if (user.email) lines.push(`ইমেইল: ${user.email}`)
-  lines.push(`অস্থায়ী পাসওয়ার্ড: ${credentials.password ?? ''}`)
+  if (user.email) lines.push(`Email: ${user.email}`)
+  lines.push(`অস্থায়ী Password: ${credentials.password ?? ''}`)
   lines.push(
     '',
-    `${user.email ? 'ইমেইল বা মোবাইল নম্বর' : 'মোবাইল নম্বর'} আর এই পাসওয়ার্ড দিয়ে সাইন ইন করুন, তারপর অ্যাকাউন্ট পেজে নিজের পাসওয়ার্ড সেট করে নিন।`,
+    `${user.email ? 'Email বা মোবাইল নম্বর' : 'মোবাইল নম্বর'} এবং এই Password দিয়ে Sign in করুন, তারপর Account পেজে নিজের Password সেট করে নিন।`,
   )
   return lines.join('\n')
 }

@@ -641,14 +641,14 @@ const STATUS_MESSAGES: Record<number, string> = {
 /** The same, in Bangla, for the public site (the admin panel keeps English). */
 const STATUS_MESSAGES_BN: Record<number, string> = {
   400: 'তথ্যগুলো দেখে আবার চেষ্টা করুন।',
-  401: 'আপনার সেশন শেষ হয়েছে। আবার সাইন ইন করুন।',
+  401: 'আপনার সেশন শেষ হয়েছে। আবার Sign in করুন।',
   403: 'এই কাজের অনুমতি আপনার নেই।',
   404: 'পাওয়া যায়নি। হয়তো সরিয়ে ফেলা হয়েছে।',
   409: 'আগের তথ্যের সাথে মিলছে না।',
   413: 'অনুরোধটি অনেক বড়।',
   422: 'তথ্যগুলো দেখে আবার চেষ্টা করুন।',
   429: 'অনেক বেশি অনুরোধ। কয়েক মিনিট পর আবার চেষ্টা করুন।',
-  500: 'আমাদের দিকে একটি সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+  500: 'একটি সমস্যা হয়েছে। আবার চেষ্টা করুন।',
   502: 'সার্ভার চালু হচ্ছে বা পৌঁছানো যাচ্ছে না। এক মিনিট পর আবার চেষ্টা করুন।',
   503: 'সার্ভিস সাময়িকভাবে বন্ধ। এক মিনিট পর আবার চেষ্টা করুন।',
   504: 'সার্ভার উত্তর দিতে অনেক সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন।',
@@ -692,12 +692,12 @@ export function apiErrorMessage(err: unknown, fallback = 'Something went wrong. 
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         return admin
           ? "You're offline. Check your internet connection and try again."
-          : 'আপনি অফলাইনে আছেন। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'
+          : 'আপনি Offline-এ আছেন। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'
       }
       if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') {
         return admin
           ? 'The server took too long to respond. It may be starting up, please try again in a moment.'
-          : 'সার্ভার উত্তর দিতে অনেক সময় নিচ্ছে, হয়তো চালু হচ্ছে। একটু পর আবার চেষ্টা করুন।'
+          : 'সার্ভার উত্তর দিতে অনেক সময় নিচ্ছে, হয়তো চালু হচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'
       }
       return admin
         ? "Can't reach the server. Check your internet connection and try again."
@@ -848,7 +848,7 @@ export async function findPhotos(
   } catch (err) {
     if (err instanceof PhotosError || signal?.aborted) throw err
     if (isSilent) {
-      throw new PhotosError('সার্ভার উত্তর দিতে অনেক সময় নিচ্ছে। একটু পর আবার চেষ্টা করুন।', 'connection')
+      throw new PhotosError('সার্ভার উত্তর দিতে অনেক সময় নিচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।', 'connection')
     }
     if (!isAxiosError(err)) {
       throw new PhotosError('সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে। আবার চেষ্টা করুন।', 'connection')

@@ -60,9 +60,9 @@ export const LinkForm = forwardRef<HTMLInputElement, LinkFormProps>(function Lin
   const describedBy = error ? `${INPUT_ID}-error` : `${INPUT_ID}-hint`
 
   return (
-    <form onSubmit={submit} noValidate aria-label="লিংক থেকে ভিডিও বা ছবি আনুন">
+    <form onSubmit={submit} noValidate aria-label="Link থেকে Video বা ছবি আনুন">
       <label htmlFor={INPUT_ID} className="sr-only">
-        ভিডিও বা ছবির লিংক
+        Video বা ছবির Link
       </label>
 
       <div className="flex flex-col gap-2 md:flex-row">
@@ -75,7 +75,7 @@ export const LinkForm = forwardRef<HTMLInputElement, LinkFormProps>(function Lin
             enterKeyHint="go"
             value={value}
             onChange={e => onChange(e.target.value)}
-            placeholder="ভিডিও বা পোস্টের লিংক"
+            placeholder="Video বা Post-এর Link"
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
@@ -88,14 +88,14 @@ export const LinkForm = forwardRef<HTMLInputElement, LinkFormProps>(function Lin
           <div className="absolute inset-y-0 right-1.5 flex items-center">
             {value ? (
               !analyzing && (
-                <button type="button" onClick={onClear} className="btn-icon" aria-label="লিংক মুছুন" title="মুছুন">
+                <button type="button" onClick={onClear} className="btn-icon" aria-label="Link মুছুন" title="মুছুন">
                   <X className="h-[18px] w-[18px]" aria-hidden="true" />
                 </button>
               )
             ) : (
               <button type="button" onClick={onPaste} disabled={analyzing || locked} className="btn-ghost !px-2.5 !text-slate-200">
                 <ClipboardPaste className="h-4 w-4" aria-hidden="true" />
-                পেস্ট
+                Paste
               </button>
             )}
           </div>
@@ -107,7 +107,7 @@ export const LinkForm = forwardRef<HTMLInputElement, LinkFormProps>(function Lin
           className="btn-primary h-[3.25rem] whitespace-nowrap text-base md:min-w-[10rem]"
         >
           {analyzing && <Spinner size="sm" label={null} />}
-          {analyzing ? 'আনা হচ্ছে…' : 'খুঁজুন'}
+          {analyzing ? 'আনা হচ্ছে…' : 'Search'}
         </button>
       </div>
 
@@ -132,15 +132,15 @@ export const LinkForm = forwardRef<HTMLInputElement, LinkFormProps>(function Lin
           {!error && (
             <p id={`${INPUT_ID}-hint`} className={`leading-relaxed ${unsupported ? 'text-amber-300' : 'text-slate-400'}`}>
               {unsupported ? (
-                `${translateServerText(UNSUPPORTED_URL_MESSAGE)} অন্য সাইট এখনো চালু হয়নি।`
+                `${translateServerText(UNSUPPORTED_URL_MESSAGE)} অন্যান্য প্ল্যাটফর্ম শীঘ্রই যুক্ত হবে।`
               ) : (
                 <>
-                  অ্যাপে Share → Copy link চাপুন, তারপর এখানে পেস্ট করুন<span className="sm:hidden">।</span>
+                  App-এ Share → Copy link নির্বাচন করুন, তারপর এখানে Paste করুন<span className="sm:hidden">।</span>
                 </>
               )}
             </p>
           )}
-          <ul className="flex items-center gap-4 sm:ml-auto" aria-label="যেসব সাইট চলে">
+          <ul className="flex items-center gap-4 sm:ml-auto" aria-label="Supported Platforms">
             {PLATFORMS.map(platform => {
               const active = detected === platform
               return (

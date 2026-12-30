@@ -1,7 +1,7 @@
 'use client'
 // components/ShareSite.tsx
 //
-// "বন্ধুকে জানান": share the site's link with friends in one tap. The dialog
+// "Share": share the site's link with friends in one tap. The dialog
 // offers WhatsApp, Messenger (phones), Facebook and Copy link, plus the
 // phone's own share sheet where there is one. Used in the footer of every
 // page and, after a finished download, as a small prompt on the download page.
@@ -16,7 +16,7 @@ const readOrigin = () => window.location.origin
 const serverOrigin = () => ''
 
 const SHARE_TEXT =
-  'YouTube, Facebook ও Instagram-এর ভিডিও, গান আর Facebook পোস্টের ছবি নামাই UniStream দিয়ে। নতুন অ্যাকাউন্টে কিছু ক্রেডিট ফ্রি:'
+  'YouTube, Facebook ও Instagram-এর Video, MP3 এবং Facebook-এর ছবি সহজেই Download করুন UniStream-এ। নতুন Account-এ Free Credit:'
 
 function isPhone(): boolean {
   return /android|iphone|ipad|ipod/i.test(navigator.userAgent)
@@ -35,9 +35,9 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(message)
-      toast.success('লিংক কপি হয়েছে', { description: 'যেকোনো চ্যাট বা গ্রুপে পেস্ট করে দিন।' })
+      toast.success('Link Copy হয়েছে', { description: 'যেকোনো চ্যাট বা গ্রুপে Paste করে দিন।' })
     } catch {
-      toast.info('এই লিংকটি কপি করুন', { description: url })
+      toast.info('এই Link-টি Copy করুন', { description: url })
     }
   }
 
@@ -57,8 +57,8 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
       open={open}
       onClose={onClose}
       size="sm"
-      title="বন্ধুদের জানান"
-      description="যাদের কাজে লাগবে তাদের সাথে লিংকটা শেয়ার করুন।"
+      title="UniStream Share করুন"
+      description="UniStream-এর Link বন্ধু ও সহপাঠীদের সাথে Share করুন।"
     >
       <div className="rows">
         <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className={option}>
@@ -78,16 +78,16 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
           className={option}
         >
           <Facebook className="h-5 w-5 text-[#1877f2]" aria-hidden="true" />
-          Facebook-এ পোস্ট করুন
+          Facebook-এ Post করুন
         </a>
         <button type="button" onClick={() => void copyLink()} className={option}>
           <Copy className="h-5 w-5 text-slate-400" aria-hidden="true" />
-          লিংক কপি করুন
+          Link Copy করুন
         </button>
         {canNativeShare && (
           <button type="button" onClick={() => void nativeShare()} className={option}>
             <Share2 className="h-5 w-5 text-slate-400" aria-hidden="true" />
-            অন্য অ্যাপে শেয়ার
+            অন্য App-এ Share
           </button>
         )}
       </div>
@@ -95,13 +95,13 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
   )
 }
 
-/** "বন্ধুকে জানান" as a footer list item. */
+/** "Share" as a footer list item. */
 export function ShareListItem({ className }: { className?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <li>
       <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} className={className}>
-        বন্ধুকে জানান
+        Share
       </button>
       <ShareDialog open={open} onClose={() => setOpen(false)} />
     </li>
@@ -142,12 +142,12 @@ export function SharePrompt({ show }: { show: boolean }) {
 
   return (
     <div className="fade-up flex items-center gap-3 rounded-xl border border-line bg-band py-2 pl-4 pr-1.5">
-      <p className="min-w-0 flex-1 text-[15px]">কাজে লেগেছে? বন্ধুদের জানান।</p>
+      <p className="min-w-0 flex-1 text-[15px]">UniStream ভালো লাগলে বন্ধুদের সাথে Share করুন।</p>
       <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} className="btn-outline flex-shrink-0">
         <Share2 className="h-4 w-4" aria-hidden="true" />
-        শেয়ার
+        Share
       </button>
-      <button type="button" onClick={hide} aria-label="শেয়ারের প্রস্তাব লুকান" className="btn-icon">
+      <button type="button" onClick={hide} aria-label="Share-এর প্রস্তাব লুকান" className="btn-icon">
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
       <ShareDialog

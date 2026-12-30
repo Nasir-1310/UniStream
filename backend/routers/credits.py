@@ -26,7 +26,7 @@ TOPUPS_PER_USER = (10, 3600)
 MAX_WAITING_TOPUPS = 3
 MAX_TOPUP_TAKA = 25_000  # bKash's own limit for one Send Money
 
-NOT_OPEN_MESSAGE = "Top-ups are not available yet. Please contact the administrator."
+NOT_OPEN_MESSAGE = "Top-ups are not available yet. Please contact our team."
 DUPLICATE_MESSAGE = "This transaction ID was already sent in."
 WAITING_MESSAGE = "You already have payments waiting for approval. Please wait until they are checked."
 

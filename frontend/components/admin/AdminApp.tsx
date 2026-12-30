@@ -1,7 +1,7 @@
 'use client'
 // components/admin/AdminApp.tsx
 //
-// Entry point of /admin, driven by the admin session in lib/adminAuth:
+// Entry point of the admin panel (app/[panel]), driven by the admin session in lib/adminAuth:
 //   signed out                  → sign-in screen (with "Session expired" after a 401)
 //   signed in with the setup    → "Set your admin username and password" first
 //     password (bootstrap)
@@ -43,7 +43,7 @@ export default function AdminApp() {
   const [setupPassword, setSetupPassword] = useState<{ token: string; password: string } | null>(null)
 
   // The admin panel is in English, with smaller text than the Bangla site.
-  // (app/layout.tsx sets it before the first paint; this covers in-app navigation.)
+  // (app/[panel]/page.tsx sets it before the first paint; this covers in-app navigation.)
   useEffect(() => {
     const root = document.documentElement
     root.dataset.theme = 'admin'

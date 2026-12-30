@@ -159,9 +159,9 @@ export function CreditSettings({ rules: initial }: { rules: CreditRules }) {
             </Row>
             <Row
               label="Videos and MP3"
-              hint={next && `A 10-minute video costs ${pluralize(videoCost(next, 600), 'credit')} (${takaOf(next, videoCost(next, 600))}). A started block counts in full.`}
+              hint={next && `A 10-minute video costs ${pluralize(videoCost(next, 600), 'credit')} (${takaOf(next, videoCost(next, 600))}). Counted by the minute, in proportion.`}
             >
-              {figure('video_credits', 'Credits for a block of video')} credits for every {figure('video_minutes', 'Minutes in a block of video')} minutes
+              {figure('video_credits', 'Credits for a block of video')} credits for {figure('video_minutes', 'Minutes in a block of video')} minutes
             </Row>
             <Row label="Photos, ZIP and PDF" hint={next && `One photo or ${next.photo_pages} photos: ${takaOf(next, next.photo_credits)}.`}>
               {figure('photo_credits', 'Credits for a block of photos')} credits for every {figure('photo_pages', 'Photos in a block')} photos
@@ -198,8 +198,7 @@ export function CreditSettings({ rules: initial }: { rules: CreditRules }) {
 
 function videosFor(rules: CreditRules): string {
   if (!rules.video_credits) return 'Videos are free at these prices.'
-  const videos = Math.floor(rules.free_credits / rules.video_credits)
-  return `Enough for ${pluralize(videos, 'video')} of up to ${pluralize(rules.video_minutes, 'minute')}.`
+  return `Enough for ${pluralize(Math.floor((rules.free_credits * rules.video_minutes) / rules.video_credits), 'minute')} of video.`
 }
 
 interface RowProps {

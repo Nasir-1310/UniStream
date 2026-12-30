@@ -401,7 +401,7 @@ class SignInTests(ApiTestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(
             response.json()["detail"],
-            "Your account is waiting for admin approval. You'll get an email when it's approved.",
+            "Your account is waiting for approval. You'll get an email when it's approved.",
         )
 
         password = self.approve(user_id)
@@ -500,7 +500,7 @@ class SignInTests(ApiTestCase):
         response = self.admin("POST", f"/admin/users/{user_id}/status", json={"status": "blocked"})
         self.assertEqual(response.json()["user"]["status"], "blocked")
 
-        blocked = "Your account has been blocked. Contact the administrator."
+        blocked = "Your account has been blocked. Please contact our team."
         me = self.client.get("/auth/me", headers=bearer(token))
         self.assertEqual((me.status_code, me.json()["detail"]), (403, blocked))
         response = self.login("rahim@example.com", password)
@@ -592,7 +592,7 @@ class PasswordResetTests(ApiTestCase):
             self.assertIn("(WhatsApp)", self.register().json()["message"])
             self.assertEqual(
                 self.login("rahim@example.com", "whatever1").json()["detail"],
-                "Your account is waiting for admin approval. You'll get your password on WhatsApp when it's approved.",
+                "Your account is waiting for approval. You'll get your password on WhatsApp when it's approved.",
             )
             # The same answer for every address: it reveals nothing.
             for email in ("rahim@example.com", "nobody@example.com"):
@@ -1087,7 +1087,7 @@ class DownloadTests(ApiTestCase):
         self.admin("POST", f"/admin/users/{user_id}/status", json={"status": "blocked"})
         self.assertEqual(
             self.assert_refused(self.stream(ticket), "auth"),
-            "Your account has been blocked. Contact the administrator.",
+            "Your account has been blocked. Please contact our team.",
         )
 
     def test_tickets_are_limited_per_user(self):

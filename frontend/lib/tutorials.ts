@@ -37,48 +37,48 @@ export const HOW_TO_VIDEO: TutorialVideo = {
 
 /** Home page: from creating an account to the first saved video. */
 export const SIGN_IN_TUTORIAL: Tutorial = {
-  title: 'ব্যবহারের নিয়ম',
-  description: 'অ্যাকাউন্ট খোলা থেকে প্রথম ফাইল সেভ পর্যন্ত।',
+  title: 'How it works',
+  description: 'Account খোলা থেকে প্রথম File Save পর্যন্ত।',
   steps: [
     {
-      title: 'অ্যাকাউন্ট খুলুন',
-      text: '“নতুন অ্যাকাউন্ট” চেপে নাম আর মোবাইল নম্বর দিন। ইমেইল না দিলেও চলে।',
+      title: 'Account খুলুন',
+      text: '“Create Account” থেকে নাম এবং মোবাইল নম্বর দিন। Email ঐচ্ছিক।',
     },
     {
-      title: 'পাসওয়ার্ড পান',
-      text: 'অনুমোদন হলে WhatsApp-এ বা ইমেইলে একটি পাসওয়ার্ড আসবে।',
+      title: 'Password পান',
+      text: 'অনুমোদন হলে WhatsApp-এ বা Email-এ একটি Password আসবে।',
     },
     {
-      title: 'সাইন ইন করুন',
-      text: 'ইমেইল বা মোবাইল নম্বর আর পাসওয়ার্ড দিন। পরে অ্যাকাউন্ট পেজে নিজের পাসওয়ার্ড দিয়ে নিন।',
+      title: 'Sign in করুন',
+      text: 'Email বা মোবাইল নম্বর এবং Password দিন। পরে Account পেজে নিজের Password সেট করুন।',
     },
     {
-      title: 'লিংক দিন, ডাউনলোড করুন',
-      text: 'ভিডিও বা পোস্টের লিংক পেস্ট করে “খুঁজুন” চাপুন, কোয়ালিটি বা ছবি বেছে নিন। ফাইল Downloads ফোল্ডারে যাবে।',
+      title: 'Link দিন, Download করুন',
+      text: 'Video বা Post-এর Link Paste করে “Search”-এ ক্লিক করুন, Quality বা ছবি নির্বাচন করুন। File Downloads Folder-এ যাবে।',
     },
   ],
 }
 
 /** Download page: using the downloader. */
 export const DOWNLOAD_TUTORIAL: Tutorial = {
-  title: 'ব্যবহারের নিয়ম',
-  description: 'লিংক কপি করা থেকে ফাইল সেভ পর্যন্ত।',
+  title: 'How it works',
+  description: 'Link Copy করা থেকে File Save পর্যন্ত।',
   steps: [
     {
-      title: 'লিংক কপি করুন',
-      text: 'YouTube, Facebook বা Instagram-এ ভিডিও বা পোস্টের Share চেপে “Copy link” বেছে নিন।',
+      title: 'Link Copy করুন',
+      text: 'YouTube, Facebook বা Instagram-এ Video বা Post-এর Share চেপে “Copy link” নির্বাচন করুন।',
     },
     {
-      title: 'পেস্ট করে “খুঁজুন” চাপুন',
-      text: 'কয়েক সেকেন্ডে ভিডিওর সব কোয়ালিটি আর ফাইলের সাইজ, অথবা পোস্টের সব ছবি চলে আসবে।',
+      title: 'Paste করে “Search”-এ ক্লিক করুন',
+      text: 'কয়েক সেকেন্ডে Video-র সব Quality এবং File-এর Size, অথবা Post-এর সব ছবি চলে আসবে।',
     },
     {
-      title: 'কোয়ালিটি বা ছবি বেছে নামান',
-      text: 'ভিডিও, শুধু MP3, অথবা ছবি (আলাদা ফাইল, ZIP বা PDF)। শেষ হলে ফাইল Downloads ফোল্ডারে থাকবে।',
+      title: 'Quality বা ছবি বেছে Download করুন',
+      text: 'Video, শুধু MP3, অথবা ছবি (আলাদা File, ZIP বা PDF)। শেষ হলে File Downloads Folder-এ থাকবে।',
     },
     {
-      title: 'ক্রেডিট শেষ হলে',
-      text: '“টপ-আপ” চাপুন, আমাদের বিকাশ নম্বরে টাকা পাঠিয়ে TrxID জমা দিন। মিলিয়ে দেখা হলে ক্রেডিট যোগ হবে।',
+      title: 'Credit শেষ হলে',
+      text: '“Recharge” থেকে আমাদের bKash নম্বরে Send Money করে TrxID জমা দিন। যাচাই শেষে Credit যুক্ত হবে।',
     },
   ],
 }

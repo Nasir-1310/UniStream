@@ -25,7 +25,7 @@ function usePhoneScreen(): boolean {
 
 export interface TutorialButtonProps {
   tutorial: Tutorial
-  /** Default: "ভিডিও দেখে শিখুন" with a recording, else "কীভাবে ব্যবহার করবেন". */
+  /** Default: "Video দেখে শিখুন" with a recording, else "কীভাবে ব্যবহার করবেন". */
   label?: string
   /** Shorter label below the `sm` breakpoint (narrow phones). */
   shortLabel?: string
@@ -35,7 +35,7 @@ export interface TutorialButtonProps {
 export function TutorialButton({ tutorial, label, shortLabel, className = 'btn-secondary' }: TutorialButtonProps) {
   const [open, setOpen] = useState(false)
   const Icon = tutorial.video ? CirclePlay : BookOpen
-  const fullLabel = label ?? (tutorial.video ? 'ভিডিও দেখে শিখুন' : 'কীভাবে ব্যবহার করবেন')
+  const fullLabel = label ?? (tutorial.video ? 'Video দেখে শিখুন' : 'কীভাবে ব্যবহার করবেন')
   return (
     <>
       <button
@@ -136,9 +136,9 @@ function TutorialVideoPlayer({ video }: { video: TutorialVideo }) {
         onError={() => setBuffering(false)}
         className={portrait ? 'block mx-auto h-[min(62dvh,640px)] w-auto max-w-full' : 'block w-full h-auto'}
       >
-        আপনার ব্রাউজার এই ভিডিও চালাতে পারছে না।{' '}
+        আপনার ব্রাউজার এই Video চালাতে পারছে না।{' '}
         <a href={src} className="underline">
-          ভিডিওটি আলাদা করে খুলুন
+          Video-টি আলাদা করে খুলুন
         </a>
         ।
       </video>

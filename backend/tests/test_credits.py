@@ -20,7 +20,7 @@ from tests.test_photos_api import PhotosApiTestCase
 
 NUMBER = "01811223344"
 RULES = {
-    "enabled": True, "free_credits": 50, "credits_per_taka": 10, "video_minutes": 2, "video_credits": 10,
+    "enabled": True, "free_credits": 50, "credits_per_taka": 10, "video_minutes": 5, "video_credits": 20,
     "photo_pages": 50, "photo_credits": 10, "min_topup_taka": 10, "bkash_number": NUMBER,
 }
 
@@ -29,8 +29,8 @@ class PriceTests(unittest.TestCase):
     def test_a_video_costs_by_its_started_minutes(self):
         rules = credits.CreditRules()
         for seconds, cost in (
-            (None, 10), (0, 10), (15, 10), (120, 10), (125, 10), (126, 20), (240, 20), (601, 50), (3600, 300),
-            (float("nan"), 10), (float("inf"), 10), ("90", 10),
+            (None, 4), (0, 4), (15, 4), (65, 4), (66, 8), (120, 8), (300, 20), (305, 20), (306, 24), (600, 40), (3600, 240),
+            (float("nan"), 4), (float("inf"), 4), ("90", 4),
         ):
             with self.subTest(seconds=seconds):
                 self.assertEqual(rules.video_cost(seconds), cost)
@@ -43,7 +43,8 @@ class PriceTests(unittest.TestCase):
 
     def test_the_admins_figures_count(self):
         rules = credits.CreditRules(video_minutes=5, video_credits=3, photo_pages=10, photo_credits=2)
-        self.assertEqual((rules.video_cost(600), rules.video_cost(606), rules.photo_cost(21)), (6, 9, 6))
+        # Three credits for five minutes: part of a credit counts as a whole one.
+        self.assertEqual((rules.video_cost(60), rules.video_cost(600), rules.video_cost(606), rules.photo_cost(21)), (1, 6, 7, 6))
 
 
 class CreditsTestCase(ApiTestCase):
@@ -123,30 +124,30 @@ class VideoPaymentTests(CreditsTestCase):
         super().setUp()
         self.user, self.token, _password = self.active_user()
 
-    def test_fifty_credits_are_five_short_videos(self):
+    def test_fifty_credits_are_six_short_videos(self):
         with self.fake(duration=95):
-            for left in (40, 30, 20, 10, 0):
+            for left in (42, 34, 26, 18, 10, 2):
                 event = self.download(self.token)[-1]
-                self.assertEqual((event["status"], event["credits"]), ("complete", {"charged": 10, "balance": left}))
+                self.assertEqual((event["status"], event["credits"]), ("complete", {"charged": 8, "balance": left}))
             refused = self.request_ticket(self.token)
         self.assertEqual(refused.status_code, 402)
-        self.assertEqual(refused.json()["detail"], "This costs 10 credits and you have 0. Top up to continue.")
+        self.assertEqual(refused.json()["detail"], "This costs 4 credits and you have 2. Top up to continue.")
         user = self.client.get("/auth/me", headers=bearer(self.token)).json()["user"]
-        self.assertEqual((user["credits"], user["total_downloads"]), ({"balance": 0, "used": 50}, 5))
-        self.assertEqual([row["credits"] for row in self.logs()], [10] * 5)
+        self.assertEqual((user["credits"], user["total_downloads"]), ({"balance": 2, "used": 48}, 6))
+        self.assertEqual([row["credits"] for row in self.logs()], [8] * 6)
         self.assertEqual(credits.holds.total(self.user), 0)
 
     def test_a_longer_video_costs_more(self):
         with self.fake(duration=500):
             event = self.download(self.token)[-1]
-        self.assertEqual(event["credits"], {"charged": 50, "balance": 0})
-        self.assertEqual(self.ledger(self.user), [("welcome", 50, 50), ("download", -50, 0)])
+        self.assertEqual(event["credits"], {"charged": 36, "balance": 14})
+        self.assertEqual(self.ledger(self.user), [("welcome", 50, 50), ("download", -36, 14)])
 
     def test_a_video_that_is_too_long_is_stopped_and_costs_nothing(self):
         with self.fake(duration=3600):
             events = self.download(self.token)
         self.assertEqual((events[-1]["status"], events[-1]["code"]), ("error", "credits"))
-        self.assertEqual(events[-1]["error"], "This costs 300 credits and you have 50. Top up to continue.")
+        self.assertEqual(events[-1]["error"], "This costs 240 credits and you have 50. Top up to continue.")
         self.assertEqual((self.balance(self.user), self.logs()), (50, []))
         self.assertEqual(credits.holds.total(self.user), 0)
 
@@ -154,7 +155,7 @@ class VideoPaymentTests(CreditsTestCase):
         with patch.object(download_router.extraction_cache, "payload", return_value={"duration": 3600}):
             refused = self.request_ticket(self.token)
         self.assertEqual(refused.status_code, 402)
-        self.assertIn("300 credits", refused.json()["detail"])
+        self.assertIn("240 credits", refused.json()["detail"])
 
     def test_a_failed_download_costs_nothing(self):
         with self.fake(error=yt_dlp.utils.DownloadError("ERROR: HTTP Error 404")):
@@ -163,7 +164,7 @@ class VideoPaymentTests(CreditsTestCase):
         self.assertEqual((self.balance(self.user), credits.holds.total(self.user)), (50, 0))
 
     def test_two_downloads_at_once_cannot_spend_the_same_credits(self):
-        self.set_balance(self.user, 10)
+        self.set_balance(self.user, 6)
         gate, started = threading.Event(), threading.Semaphore(0)
         with self.fake(duration=60, gate=gate, started=started):
             first, second = self.ticket(self.token), self.ticket(self.token)
@@ -176,7 +177,7 @@ class VideoPaymentTests(CreditsTestCase):
             finally:
                 gate.set()
                 thread.join(30)
-        self.assertEqual(events[-1]["credits"], {"charged": 10, "balance": 0})
+        self.assertEqual(events[-1]["credits"], {"charged": 4, "balance": 2})
 
     def test_daily_limits_do_not_apply(self):
         self.admin("PATCH", f"/admin/users/{self.user}", json={"daily_limit": 1})
@@ -194,7 +195,7 @@ class VideoPaymentTests(CreditsTestCase):
 
     def test_the_lookup_names_the_price(self):
         import main
-        for duration, price in ((300, 30), (None, 10)):
+        for duration, price in ((300, 20), (None, 4)):
             with patch.object(main.extraction_cache, "payload",
                               return_value={"title": "Clip", "formats": [], "duration": duration}):
                 response = self.client.post("/video-info", json={"url": FACEBOOK_URL}, headers=bearer(self.token))
@@ -386,7 +387,7 @@ class AdminCreditTests(CreditsTestCase):
 
     def test_everything_can_be_followed(self):
         other, _other_token, _password = self.active_user(email="two@example.com", phone="01812345679")
-        with self.fake(duration=200):
+        with self.fake(duration=300):
             self.download(self.token)
         topup = self.topup(self.token, taka=30).json()["topup"]
         self.admin("POST", f"/admin/topups/{topup['id']}/approve", json={})

@@ -36,7 +36,7 @@ export default function ResetPasswordPage() {
       <main id="main" className="container-page flex-1 py-10 sm:py-20">
         <div className="mx-auto w-full max-w-sm">
           <div>
-            <Suspense fallback={<PageLoader fullScreen={false} label="লিংক যাচাই হচ্ছে…" />}>
+            <Suspense fallback={<PageLoader fullScreen={false} label="Link যাচাই হচ্ছে…" />}>
               <ResetPasswordForm />
             </Suspense>
           </div>
@@ -50,19 +50,19 @@ export default function ResetPasswordPage() {
 function InvalidLink({ reason }: { reason?: string }) {
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">এই লিংকটি কাজ করছে না</h1>
+      <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">এই Link-টি কাজ করছে না</h1>
       <p role="alert" className="mt-2 text-[15px] leading-relaxed">
-        {reason || 'এই রিসেট লিংকটি ভুল বা মেয়াদোত্তীর্ণ। নতুন লিংক চেয়ে নিন।'}
+        {reason || 'এই Reset Link-টি ভুল বা মেয়াদোত্তীর্ণ। নতুন Link চেয়ে নিন।'}
       </p>
       <p className="mt-3 text-[15px] leading-relaxed">
-        রিসেট লিংক 60 মিনিট কার্যকর থাকে আর একবারই ব্যবহার করা যায়। কয়েকবার চেয়ে থাকলে সবচেয়ে নতুন ইমেইলের লিংকটি ব্যবহার করুন।
+        Reset Link 60 মিনিট কার্যকর থাকে এবং একবারই ব্যবহার করা যায়। কয়েকবার চেয়ে থাকলে সবচেয়ে নতুন Email-এর Link-টি ব্যবহার করুন।
       </p>
       <div className="mt-6 grid gap-2.5">
         <Link href="/forgot-password" className="btn-primary w-full">
-          নতুন লিংক চান
+          নতুন Link চান
         </Link>
         <Link href="/#auth" className="btn-ghost w-full">
-          সাইন ইনে ফিরে যান
+          Sign in-এ ফিরে যান
         </Link>
       </div>
     </div>
@@ -86,7 +86,7 @@ function ResetPasswordForm() {
   const confirmRef = useRef<HTMLInputElement>(null)
   const focusAfterRef = useFocusWhenIdle(submitting)
 
-  if (!token) return <InvalidLink reason="এই রিসেট লিংকটি অসম্পূর্ণ। ইমেইল থেকে লিংকটি আবার খুলুন, অথবা নতুন লিংক চান।" />
+  if (!token) return <InvalidLink reason="এই Reset Link-টি অসম্পূর্ণ। Email থেকে Link-টি আবার খুলুন, অথবা নতুন Link চান।" />
   if (linkError) return <InvalidLink reason={linkError} />
 
   const passwordCheck = validatePassword(password)
@@ -110,15 +110,15 @@ function ResetPasswordForm() {
     try {
       const { user } = await resetPassword(token, password)
       setDone(true)
-      toast.success('পাসওয়ার্ড আপডেট হয়েছে', {
-        description: user.name ? `আপনি সাইন ইন করেছেন, ${user.name.split(/\s+/)[0]}।` : 'আপনি সাইন ইন করেছেন।',
+      toast.success('Password আপডেট হয়েছে', {
+        description: user.name ? `আপনি Sign in করেছেন, ${user.name.split(/\s+/)[0]}।` : 'আপনি Sign in করেছেন।',
       })
       router.replace('/download')
     } catch (err) {
       const status = apiErrorStatus(err)
-      const message = apiErrorMessage(err, 'পাসওয়ার্ড আপডেট করা যায়নি। আবার চেষ্টা করুন।')
+      const message = apiErrorMessage(err, 'Password আপডেট করা যায়নি। আবার চেষ্টা করুন।')
       // 400 with "link" in it = bad/expired/used token; other 400s are password rules.
-      if (status === 400 && /link|token|লিংক/i.test(message)) {
+      if (status === 400 && /link|token|Link/i.test(message)) {
         setLinkError(message)
       } else {
         setError(message)
@@ -132,8 +132,8 @@ function ResetPasswordForm() {
   if (done) {
     return (
       <div role="status">
-        <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">পাসওয়ার্ড আপডেট হয়েছে</h1>
-        <p className="mt-2 text-[15px]">আপনি সাইন ইন করেছেন। ডাউনলোড পেজে নিয়ে যাচ্ছি…</p>
+        <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">Password আপডেট হয়েছে</h1>
+        <p className="mt-2 text-[15px]">আপনি Sign in করেছেন। Download পেজে নিয়ে যাওয়া হচ্ছে…</p>
         <Link href="/download" className="btn-primary mt-5">
           চালিয়ে যান
         </Link>
@@ -143,10 +143,10 @@ function ResetPasswordForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate aria-describedby="reset-intro">
-      <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">নতুন পাসওয়ার্ড সেট করুন</h1>
+      <h1 className="text-2xl font-semibold text-white sm:text-[1.75rem]">নতুন Password সেট করুন</h1>
       <p id="reset-intro" className="mb-6 mt-2 text-[15px] leading-relaxed">
-        এমন একটি পাসওয়ার্ড দিন যা অন্য কোথাও ব্যবহার করেন না: অন্তত {PASSWORD_MIN}টি অক্ষর, তার মধ্যে একটি অক্ষর আর একটি
-        সংখ্যা। এরপরই সাইন ইন হয়ে যাবেন।
+        এমন একটি Password দিন যা অন্য কোথাও ব্যবহার করেন না: অন্তত {PASSWORD_MIN}টি অক্ষর, তার মধ্যে একটি অক্ষর এবং একটি
+        সংখ্যা। এরপরই Sign in হয়ে যাবেন।
       </p>
 
       {error && (
@@ -160,7 +160,7 @@ function ResetPasswordForm() {
           ref={passwordRef}
           id="reset-password"
           name="new-password"
-          label="নতুন পাসওয়ার্ড"
+          label="নতুন Password"
           showStrength
           autoComplete="new-password"
           autoFocus
@@ -176,7 +176,7 @@ function ResetPasswordForm() {
           ref={confirmRef}
           id="reset-confirm"
           name="confirm-password"
-          label="নতুন পাসওয়ার্ড আবার লিখুন"
+          label="নতুন Password আবার লিখুন"
           autoComplete="new-password"
           value={confirm}
           onChange={e => {
@@ -191,14 +191,14 @@ function ResetPasswordForm() {
       <button type="submit" className="btn-primary w-full mt-6" disabled={submitting}>
         {submitting ? (
           <>
-            <Spinner size="sm" label={null} /> সেভ হচ্ছে…
+            <Spinner size="sm" label={null} /> Save হচ্ছে…
           </>
         ) : (
-          'পাসওয়ার্ড সেভ করে সাইন ইন করুন'
+          'Password Save করে Sign in করুন'
         )}
       </button>
       <p className="mt-4 text-sm leading-relaxed text-slate-400">
-        পাসওয়ার্ড বদলালে অন্য সব ডিভাইস থেকে সাইন আউট হয়ে যাবেন।
+        Password পরিবর্তন করলে অন্য সব ডিভাইস থেকে Sign out হয়ে যাবেন।
       </p>
     </form>
   )

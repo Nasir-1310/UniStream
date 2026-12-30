@@ -12,13 +12,13 @@ const SITE_NAME = 'UniStream Downloader'
 // Shared by every page that doesn't set its own; also the landing page's
 // metadata (it's a client component, so it can't export any).
 const description =
-  'YouTube, Facebook ও Instagram-এর পাবলিক ভিডিও 4K পর্যন্ত বা MP3 হিসেবে, আর Facebook পোস্টের সব ছবি ZIP বা PDF হিসেবে ডাউনলোড করুন। নতুন অ্যাকাউন্টে ফ্রি ক্রেডিট।'
-const shareDescription = 'YouTube, Facebook ও Instagram-এর ভিডিও আর Facebook পোস্টের ছবি ডাউনলোড করুন। নতুন অ্যাকাউন্টে ফ্রি ক্রেডিট।'
+  'YouTube, Facebook ও Instagram-এর Public Video 4K পর্যন্ত বা MP3 হিসেবে, এবং Facebook Post-এর সব ছবি ZIP বা PDF হিসেবে Download করুন। নতুন Account-এ Free Credit।'
+const shareDescription = 'YouTube, Facebook ও Instagram-এর Video এবং Facebook Post-এর ছবি Download করুন। নতুন Account-এ Free Credit।'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME}: YouTube, Facebook ও Instagram ভিডিও, আর Facebook ছবি ডাউনলোড`,
+    default: `${SITE_NAME}: YouTube, Facebook ও Instagram Video ও Photo Download`,
     template: `%s · ${SITE_NAME}`,
   },
   description,
@@ -74,16 +74,14 @@ export default function RootLayout({
 }) {
   return (
     // The public site (data-theme="site") is in Bangla; the admin panel is in
-    // English with smaller text. The inline script picks one before the first
-    // paint, so /admin doesn't jump.
-    // It also keeps the browser's "install app" event, which can fire before
+    // English with smaller text and switches the theme itself.
+    // The inline script keeps the browser's "install app" event, which can fire before
     // React loads (lib/pwa.ts uses it for the install buttons).
     <html lang="bn" data-theme="site" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "document.documentElement.dataset.theme=location.pathname.indexOf('/admin')===0?'admin':'site';" +
               "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e})",
           }}
         />

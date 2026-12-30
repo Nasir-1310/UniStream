@@ -33,9 +33,10 @@ class CreditRules:
     enabled: bool = True
     free_credits: int = 50
     credits_per_taka: int = 10
-    # A video or MP3: this many credits for each started block of minutes.
-    video_minutes: int = 2
-    video_credits: int = 10
+    # A video or MP3 of this many minutes costs this many credits; longer and
+    # shorter ones cost in proportion, counted by the started minute.
+    video_minutes: int = 5
+    video_credits: int = 20
     # Photos, also as ZIP or PDF: this many credits for each started block.
     photo_pages: int = 50
     photo_credits: int = 10
@@ -44,10 +45,11 @@ class CreditRules:
     bkash_number: str = ""
 
     def video_cost(self, seconds: float | None) -> int:
-        """A video of unknown length costs one block."""
+        """In proportion to the length; one of unknown length costs one minute."""
         length = seconds if isinstance(seconds, (int, float)) and math.isfinite(seconds) else 0
-        blocks = math.ceil((length - GRACE_SECONDS) / (self.video_minutes * 60))
-        return max(1, blocks) * self.video_credits
+        minutes = max(1, math.ceil((length - GRACE_SECONDS) / 60))
+        # Whole numbers, rounded up.
+        return -(-minutes * self.video_credits // self.video_minutes)
 
     def photo_cost(self, count: int) -> int:
         return max(1, math.ceil(count / self.photo_pages)) * self.photo_credits if count > 0 else 0

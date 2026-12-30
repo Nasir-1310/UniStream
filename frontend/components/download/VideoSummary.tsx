@@ -42,7 +42,7 @@ function Thumbnail({ src, title, duration }: { src: string; title: string; durat
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
-          alt={title ? `থাম্বনেইল: ${title}` : 'ভিডিওর থাম্বনেইল'}
+          alt={title ? `থাম্বনেইল: ${title}` : 'Video-র থাম্বনেইল'}
           className="w-full h-full object-cover"
           referrerPolicy="no-referrer"
           loading="eager"
@@ -77,10 +77,10 @@ export function VideoSummary({ info, platform, url, onReset, onBack, resetDisabl
   const duration = formatDuration(info.duration)
   const uploaded = uploadDate(info.upload_date)
   const platformName = platform ? PLATFORM_LABELS[platform] : info.platform || 'মূল সাইট'
-  const title = info.title?.trim() || 'শিরোনামহীন ভিডিও'
+  const title = info.title?.trim() || 'শিরোনামহীন Video'
 
   return (
-    <aside aria-label="ভিডিওর বিবরণ">
+    <aside aria-label="Video-র বিবরণ">
       <div className="flex gap-4 lg:block">
         <div className="w-32 flex-shrink-0 sm:w-48 lg:w-full">
           <Thumbnail key={info.thumbnail} src={info.thumbnail} title={title} duration={duration} />
@@ -108,26 +108,26 @@ export function VideoSummary({ info, platform, url, onReset, onBack, resetDisabl
         {onBack && (
           <button type="button" onClick={onBack} disabled={resetDisabled} className="btn-secondary btn-sm w-full">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            পোস্টের ছবিতে ফিরুন
+            Post-এর ছবিতে ফিরুন
           </button>
         )}
         <button
           type="button"
           onClick={onReset}
           disabled={resetDisabled}
-          title={resetDisabled ? 'ডাউনলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন' : undefined}
+          title={resetDisabled ? 'Download শেষ হওয়া পর্যন্ত অপেক্ষা করুন' : undefined}
           className="btn-outline flex-1"
         >
-          অন্য লিংক দিন
+          অন্য Link দিন
         </button>
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
           className="btn-outline flex-1"
-          aria-label={`${platformName}-এ মূল ভিডিও দেখুন (নতুন ট্যাবে খুলবে)`}
+          aria-label={`${platformName}-এ মূল Video দেখুন (নতুন ট্যাবে খুলবে)`}
         >
-          মূল ভিডিও
+          মূল Video
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>

@@ -7,7 +7,7 @@ import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/site'
 
 const SHORTCUT_ICONS = [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }]
-const SCREENSHOT_LABEL = 'ভিডিওর সব কোয়ালিটি এক তালিকায়'
+const SCREENSHOT_LABEL = 'Video-র সব Quality এক তালিকায়'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -15,7 +15,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'UniStream Downloader',
     short_name: 'UniStream',
     description:
-      'YouTube, Facebook ও Instagram-এর ভিডিও 4K পর্যন্ত বা MP3 হিসেবে, আর Facebook পোস্টের সব ছবি ডাউনলোড করুন।',
+      'YouTube, Facebook ও Instagram-এর Video 4K পর্যন্ত বা MP3 হিসেবে, এবং Facebook Post-এর সব ছবি Download করুন।',
     lang: 'bn',
     dir: 'ltr',
     start_url: '/download',
@@ -37,9 +37,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/screens/download-wide.webp', sizes: '2160x1290', type: 'image/webp', form_factor: 'wide', label: SCREENSHOT_LABEL },
     ],
     shortcuts: [
-      { name: 'ভিডিও ও ছবি ডাউনলোড', short_name: 'ডাউনলোড', url: '/download', icons: SHORTCUT_ICONS },
-      { name: 'ক্রেডিট কিনুন', short_name: 'ক্রেডিট', url: '/credits', icons: SHORTCUT_ICONS },
-      { name: 'আমার অ্যাকাউন্ট', short_name: 'অ্যাকাউন্ট', url: '/account', icons: SHORTCUT_ICONS },
+      { name: 'Video ও Photo Download', short_name: 'Download', url: '/download', icons: SHORTCUT_ICONS },
+      { name: 'Credits ও Recharge', short_name: 'Credits', url: '/credits', icons: SHORTCUT_ICONS },
+      { name: 'আমার Account', short_name: 'Account', url: '/account', icons: SHORTCUT_ICONS },
     ],
   }
 }

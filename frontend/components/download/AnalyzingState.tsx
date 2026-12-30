@@ -34,9 +34,9 @@ const EXPECTED_SECONDS: Record<string, number> = { youtube: 25, facebook: 6, ins
 
 const STAGES: [number, string][] = [
   [0, 'সার্ভারের সাথে সংযোগ হচ্ছে…'],
-  [15, 'ভিডিওর পেজ পড়া হচ্ছে…'],
-  [45, 'কোন কোন কোয়ালিটি আছে খোঁজা হচ্ছে…'],
-  [80, 'প্রায় শেষ: ফাইলের সাইজ দেখা হচ্ছে…'],
+  [15, 'Video-র পেজ পড়া হচ্ছে…'],
+  [45, 'কোন কোন Quality আছে খোঁজা হচ্ছে…'],
+  [80, 'প্রায় শেষ: File-এর Size দেখা হচ্ছে…'],
 ]
 
 /** The part of the bar for opening a post, before it is known how many photos it has. */
@@ -52,9 +52,9 @@ function countedProgress({ status, ready, expected }: PhotosProgress, percent: n
     }
   }
   const opening = Math.min(percent, OPENING_PERCENT)
-  if (status === 'queued') return { percent: opening, stage: 'অনেকে ছবি আনছেন, আপনার পালা আসছে…' }
+  if (status === 'queued') return { percent: opening, stage: 'অনেক ব্যবহারকারী ছবি আনছেন, আপনার পালা আসছে…' }
   if (ready > 1) return { percent: opening, stage: `ছবি আনা হচ্ছে: ${formatNumber(ready)}টি পাওয়া গেছে`, counting: true }
-  return { percent: opening, stage: 'পোস্টটি খোলা হচ্ছে…' }
+  return { percent: opening, stage: 'Post-টি খোলা হচ্ছে…' }
 }
 
 function slowText({ counting }: AnalysisProgress): string {
@@ -109,7 +109,7 @@ export function AnalysisProgressInline({
       <div
         className="progress-track"
         role="progressbar"
-        aria-label={progress.counting ? 'ছবি আনা হচ্ছে' : 'লিংক দেখা হচ্ছে (আনুমানিক)'}
+        aria-label={progress.counting ? 'ছবি আনা হচ্ছে' : 'Link দেখা হচ্ছে (আনুমানিক)'}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress.percent}
@@ -122,7 +122,7 @@ export function AnalysisProgressInline({
             {progress.stage} <span className="tabular-nums">{progress.percent}%</span>
           </span>
           {(slow || platform === 'youtube') && (
-            <span className="block">{slow ? slowText(progress) : 'YouTube ভিডিওতে সাধারণত 15–30 সেকেন্ড লাগে।'}</span>
+            <span className="block">{slow ? slowText(progress) : 'YouTube Video-তে সাধারণত 15–30 সেকেন্ড লাগে।'}</span>
           )}
         </p>
         <button type="button" onClick={onCancel} className="btn-ghost -mr-2.5 flex-shrink-0">

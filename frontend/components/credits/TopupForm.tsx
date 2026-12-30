@@ -36,12 +36,12 @@ export function TopupForm({ rules, onSent }: { rules: CreditRules; onSent: (topu
 
   if (!rules.bkash_number) {
     return (
-      <Alert tone="info" title="অনলাইনে টাকা নেওয়া এখনো শুরু হয়নি">
-        ক্রেডিট লাগলে{' '}
+      <Alert tone="info" title="Online Recharge শীঘ্রই চালু হচ্ছে">
+        Credit প্রয়োজন হলে{' '}
         <a href={CONTACT.whatsappLink} target="_blank" rel="noopener noreferrer" className="text-link">
-          WhatsApp-এ জানান
+          WhatsApp-এ যোগাযোগ করুন
         </a>
-        , আমরা যোগ করে দেব।
+        ।
       </Alert>
     )
   }
@@ -52,9 +52,9 @@ export function TopupForm({ rules, onSent }: { rules: CreditRules; onSent: (topu
   async function copyNumber() {
     try {
       await navigator.clipboard.writeText(rules.bkash_number ?? '')
-      toast.success('নম্বর কপি হয়েছে')
+      toast.success('নম্বর Copy হয়েছে')
     } catch {
-      toast.info('নম্বরটি চেপে ধরে কপি করুন')
+      toast.info('নম্বরটি চেপে ধরে Copy করুন')
     }
   }
 
@@ -66,7 +66,7 @@ export function TopupForm({ rules, onSent }: { rules: CreditRules; onSent: (topu
     const found: Errors = {
       taka: amount < least ? `সর্বনিম্ন ${least} টাকা।` : amount > MAX_TAKA ? 'একবারে সর্বোচ্চ 25,000 টাকা।' : null,
       sender: phone.ok ? null : bnError(phone.error),
-      trx: /^[A-Z0-9]{8,12}$/.test(code) ? null : 'বিকাশের মেসেজে TrxID-র পরের অক্ষর-সংখ্যাগুলো লিখুন, যেমন BGR4K7M2QX।',
+      trx: /^[A-Z0-9]{8,12}$/.test(code) ? null : 'bKash SMS-এ পাওয়া TrxID লিখুন, যেমন BGR4K7M2QX।',
     }
     setErrors(found)
     setFailure(null)
@@ -91,17 +91,17 @@ export function TopupForm({ rules, onSent }: { rules: CreditRules; onSent: (topu
     <form onSubmit={submit} noValidate>
       <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-band px-4 py-3">
         <p className="min-w-0 text-sm text-slate-400">
-          বিকাশ অ্যাপে এই নম্বরে <span className="text-slate-200">Send Money</span> করুন
+          bKash App-এ এই নম্বরে <span className="text-slate-200">Send Money</span> করুন
           <span className="mt-0.5 block select-all text-xl font-semibold tabular-nums text-white">{formatPhone(rules.bkash_number)}</span>
         </p>
         <button type="button" onClick={() => void copyNumber()} className="btn-outline flex-shrink-0">
           <Copy className="h-4 w-4" aria-hidden="true" />
-          কপি
+          Copy
         </button>
       </div>
 
       <div className="mt-5 space-y-4">
-        <Field htmlFor="topup-taka" label="কত টাকা পাঠিয়েছেন" error={errors.taka}>
+        <Field htmlFor="topup-taka" label="টাকার পরিমাণ" error={errors.taka}>
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="grid grid-cols-4 gap-2 sm:flex">
               {choices.map(choice => (
@@ -137,7 +137,7 @@ export function TopupForm({ rules, onSent }: { rules: CreditRules; onSent: (topu
           </div>
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field htmlFor="topup-sender" label="যে নম্বর থেকে পাঠিয়েছেন" error={errors.sender}>
+          <Field htmlFor="topup-sender" label="প্রেরকের bKash নম্বর" error={errors.sender}>
             <input
               id="topup-sender"
               type="tel"
@@ -174,10 +174,10 @@ export function TopupForm({ rules, onSent }: { rules: CreditRules; onSent: (topu
 
       <button type="submit" disabled={sending} className="btn-primary mt-5 w-full sm:w-auto">
         {sending && <Spinner size="sm" label={null} />}
-        {sending ? 'জমা হচ্ছে…' : 'জমা দিন'}
+        {sending ? 'জমা হচ্ছে…' : 'Submit'}
       </button>
       <p className="mt-3 text-[13px] leading-relaxed text-slate-400">
-        আমরা বিকাশের হিসাবের সাথে মিলিয়ে দেখে ক্রেডিট যোগ করি। আগে টাকা পাঠান, তারপর এখানে জমা দিন।
+        আমরা bKash-এর হিসাবের সাথে মিলিয়ে Payment যাচাই করার পর Credit যুক্ত করি। আগে Send Money সম্পন্ন করুন, তারপর এই ফর্ম জমা দিন।
       </p>
     </form>
   )

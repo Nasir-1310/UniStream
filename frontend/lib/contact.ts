@@ -6,14 +6,18 @@
 
 export interface Owner {
   name: string
-  /** Their own number, for calls and WhatsApp, as people dial it in Bangladesh. */
+  /** Their role, in English as on a business card. */
+  role: string
+  /** As people dial it in Bangladesh. */
+  whatsapp: string
+  /** The number for calls, when they take calls. */
   phone?: string
 }
 
 /** Founders and owners, in the order they are shown. */
 export const OWNERS: readonly Owner[] = [
-  { name: 'Md Nasir Uddin' },
-  { name: 'Md Mostafizur Rahaman', phone: '01517-809545' },
+  { name: 'Md Nasir Uddin', role: 'Founder & CEO', whatsapp: '01580-902180' },
+  { name: 'Md Mostafizur Rahaman', role: 'Co-Founder', whatsapp: '01517-809545', phone: '01517-809545' },
 ]
 
 /** "A ও B", for running text. */
@@ -29,7 +33,7 @@ export const callLink = (phone: string) => `tel:+${international(phone)}`
 export const whatsappLink = (phone: string) => `https://wa.me/${international(phone)}`
 
 /** Where both of them study. */
-export const INSTITUTE = 'Institute of Information Technology (IIT), ঢাকা বিশ্ববিদ্যালয়'
+export const INSTITUTE = 'Institute of Information Technology (IIT), University of Dhaka'
 
 export const CONTACT = {
   /** The site's own WhatsApp number. */
@@ -39,6 +43,6 @@ export const CONTACT = {
 } as const
 
 /** "01580-902180 বা 01517-809545": every number that answers on WhatsApp. */
-export const WHATSAPP_NUMBERS = [CONTACT.whatsapp, ...OWNERS.flatMap(owner => owner.phone ?? [])].join(' বা ')
+export const WHATSAPP_NUMBERS = OWNERS.map(owner => owner.whatsapp).join(' বা ')
 
-export const CONTACT_MAILTO = `mailto:${CONTACT.email}?subject=${encodeURIComponent('UniStream Downloader: সাহায্য দরকার')}`
+export const CONTACT_MAILTO = `mailto:${CONTACT.email}?subject=${encodeURIComponent('UniStream Downloader: Support')}`

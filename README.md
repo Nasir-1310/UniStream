@@ -109,7 +109,7 @@ Credits are on by default. The first prices, all of them editable under
 |---|---|
 | New account | 50 credits, once, when it is approved (an account from before: at its next use) |
 | 1 taka | 10 credits, 10 taka at least |
-| Video or MP3 | 10 credits for every 2 minutes begun, the same for every quality |
+| Video or MP3 | 20 credits (2 taka) for 5 minutes, in proportion to the length (4 credits for each minute begun), the same for every quality |
 | Photos, ZIP or PDF | 10 credits for every 50 photos begun |
 | Looking up a link; failed or cancelled downloads | free |
 
@@ -136,7 +136,8 @@ them straight from Facebook; what could not be saved is paid back.
 
 ### The admin account
 
-The dashboard at `/admin` has one admin account with a username and password,
+The dashboard is at `/<ADMIN_PATH>` on the website (an environment variable
+read while building; `/admin` when it is not set). It has one admin account with a username and password,
 stored in the database (`app_settings`: `admin_username` and an scrypt
 `admin_password_hash`; no extra table).
 
@@ -210,7 +211,9 @@ Render.
 
 Render's free instances block outgoing SMTP ports, so the backend sends email
 through an HTTP API. Brevo's free plan sends **300 emails per day** from a
-verified single sender, and no domain is needed.
+verified single sender. Without a domain of your own, Brevo replaces a
+`gmail.com` sender with an address on one of its own domains; to send from the
+Gmail address itself, use SMTP with a Gmail app password (below).
 
 1. Create an account at [brevo.com](https://www.brevo.com).
 2. **Senders, domains & dedicated IPs → Senders → Add a sender**: enter the
@@ -223,7 +226,8 @@ verified single sender, and no domain is needed.
    Ask students to look in their spam folder for the first email.
 
 Alternatives: `RESEND_API_KEY` (needs a verified domain) or SMTP (`SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SSL`) on hosts that allow it.
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SSL`) on hosts that allow it,
+e.g. Gmail: `smtp.gmail.com`, `587`, the address and an app password.
 `EMAIL_PROVIDER=none` turns email off: the admin panel then shows each new
 password so it can be shared by hand. Bulk approvals send one email per user,
 so keep within the provider's daily quota.
@@ -332,7 +336,7 @@ API, and may refuse them entirely. If the YouTube check lists no heights for
 
 ### Step 5 — First launch checklist
 
-1. Open `/admin` and sign in with username `admin` and your `ADMIN_SECRET`.
+1. Open the dashboard (`/admin`, or your `ADMIN_PATH`) and sign in with username `admin` and your `ADMIN_SECRET`.
    If the database still needs its upgrade, run the SQL shown under **System**
    first. Then choose your own admin username and password when asked.
 2. **Overview → system warnings** must be clear: database ready, email
@@ -355,7 +359,7 @@ API, and may refuse them entirely. If the YouTube check lists no heights for
 | `/account` | Profile, credits or today's usage, change password |
 | `/forgot-password`, `/reset-password` | Reset a forgotten password by email |
 | `/terms`, `/privacy` | Terms of use and privacy policy |
-| `/admin` | Admin dashboard (admin username and password) |
+| `/<ADMIN_PATH>` | Admin dashboard (admin username and password); `/admin` when `ADMIN_PATH` is not set |
 
 ---
 

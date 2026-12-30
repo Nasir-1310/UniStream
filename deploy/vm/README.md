@@ -54,13 +54,21 @@ az vm run-command invoke -g unistream-bd -n unistream-bd-api \
 ## Turn on email
 
 Until then the admin panel shows each new password, to be sent on WhatsApp, and
-the site tells people so. With a [Brevo](https://www.brevo.com) key and a
-verified sender (Step 2 of the main README), run:
+the site tells people so. From a computer signed in to Azure, run:
 
-```sh
-/opt/unistream/src/deploy/vm/set.sh EMAIL_FROM the-verified@address
-/opt/unistream/src/deploy/vm/set.sh BREVO_API_KEY xkeysib-...
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\vm\email.ps1
 ```
+
+It asks for the sending address and for one of these, without showing it:
+
+- a Gmail **app password** (needs 2-Step Verification on that account): emails
+  come from the Gmail address itself. Gmail limits how many a day.
+- a [Brevo](https://www.brevo.com) **API key** (300 emails a day): without a
+  domain of your own, Brevo replaces a `gmail.com` sender with its own address.
+
+On the server the same can be done with `set.sh NAME VALUE NAME VALUE ...`.
+Then use **Settings → Send test email** in the admin panel.
 
 ## Go back to a copy of the database
 
@@ -86,8 +94,10 @@ npx vercel link --project unistream-bd   # once; do not connect the Git reposito
 npx vercel deploy --prod
 ```
 
-Its environment variables: `API_URL` (the API's address), `API_PROXY_KEY` and
-`NEXT_PUBLIC_SITE_URL`. All three are read while building.
+Its environment variables: `API_URL` (the API's address), `API_PROXY_KEY`,
+`NEXT_PUBLIC_SITE_URL` and `ADMIN_PATH` (the admin panel's address on the site,
+known to the owners only; never put it in the repository). All are read while
+building.
 
 ## Set up a new VM
 

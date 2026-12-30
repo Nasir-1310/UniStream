@@ -4,8 +4,8 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'নতুন পাসওয়ার্ড সেট করুন',
-  description: 'আপনার UniStream Downloader অ্যাকাউন্টের নতুন পাসওয়ার্ড দিয়ে সাইন ইন করুন।',
+  title: 'নতুন Password সেট করুন',
+  description: 'আপনার UniStream Downloader Account-এর নতুন Password দিয়ে Sign in করুন।',
   referrer: 'no-referrer',
   robots: { index: false, follow: false },
 }

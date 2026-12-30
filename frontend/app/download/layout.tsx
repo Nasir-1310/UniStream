@@ -3,8 +3,8 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'ভিডিও ও ছবি ডাউনলোড',
-  description: 'YouTube, Facebook বা Instagram-এর লিংক পেস্ট করুন, কোয়ালিটি বেছে নিন, আর ভিডিও বা শুধু অডিও (MP3) ডাউনলোড করুন। Facebook পোস্টের ছবিও একসাথে নামান।',
+  title: 'Video ও Photo Download',
+  description: 'YouTube, Facebook বা Instagram-এর Link Paste করুন, Quality নির্বাচন করুন, এবং Video বা শুধু Audio (MP3) Download করুন। Facebook Post-এর ছবিও একসাথে Download করুন।',
   robots: { index: false, follow: false },
 }
 

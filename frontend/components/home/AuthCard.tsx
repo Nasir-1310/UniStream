@@ -63,8 +63,8 @@ export interface AuthCardProps {
 }
 
 const TABS: { id: AuthTab; label: string }[] = [
-  { id: 'signin', label: 'সাইন ইন' },
-  { id: 'request', label: 'নতুন অ্যাকাউন্ট' },
+  { id: 'signin', label: 'Sign in' },
+  { id: 'request', label: 'Create Account' },
 ]
 
 export function AuthCard({ tab, onTabChange, loginValue, onLoginValueChange, user, redirecting, onOpenAuth }: AuthCardProps) {
@@ -93,7 +93,7 @@ export function AuthCard({ tab, onTabChange, loginValue, onLoginValueChange, use
     <div className="surface-card px-5 pb-6 pt-2 sm:px-7 sm:pb-7 sm:pt-3">
       <div
         role="tablist"
-        aria-label="সাইন ইন অথবা নতুন অ্যাকাউন্ট"
+        aria-label="Sign in অথবা Create Account"
         className="tabs"
       >
         {TABS.map(({ id, label }) => {
@@ -150,7 +150,7 @@ function SessionExpiredNotice() {
   if (dismissed || params.get('session') !== 'expired') return null
   return (
     <Alert tone="warning" title="আপনার সেশন শেষ হয়েছে" onDismiss={() => setDismissed(true)} className="mb-5">
-      নিরাপত্তার জন্য আপনাকে সাইন আউট করা হয়েছে। চালিয়ে যেতে আবার সাইন ইন করুন।
+      নিরাপত্তার জন্য আপনাকে Sign out করা হয়েছে। চালিয়ে যেতে আবার Sign in করুন।
     </Alert>
   )
 }
@@ -161,25 +161,25 @@ function SignedInPanel({ user, redirecting }: { user: PublicUser; redirecting: b
     return (
       <div className="flex flex-col items-center text-center py-6 gap-3" role="status">
         <Spinner size="lg" label={null} className="text-indigo-400" />
-        <p className="text-sm text-slate-300">সাইন ইন হয়েছে, ডাউনলোড পেজে নিয়ে যাচ্ছি…</p>
+        <p className="text-sm text-slate-300">Sign in হয়েছে, Download পেজে নিয়ে যাওয়া হচ্ছে…</p>
         <Link href="/download" className="text-link text-sm">
-          এখনই যান
+          এগিয়ে যান
         </Link>
       </div>
     )
   }
   return (
     <div>
-      <h2 className="text-xl font-semibold text-white">{name ? `আবার স্বাগতম, ${name}` : 'আপনি সাইন ইন করে আছেন'}</h2>
+      <h2 className="text-xl font-semibold text-white">{name ? `আবার স্বাগতম, ${name}` : 'আপনি Sign in অবস্থায় আছেন'}</h2>
       <p className="mt-1.5 text-sm text-slate-400">
-        সাইন ইন করা আছে: <span className="text-slate-200">{user.email || formatPhone(user.phone)}</span>
+        Sign in করা আছে: <span className="text-slate-200">{user.email || formatPhone(user.phone)}</span>
       </p>
       <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
         <Link href="/download" className="btn-primary">
-          ডাউনলোড পেজে যান
+          Download পেজে যান
         </Link>
         <Link href="/account" className="btn-secondary">
-          অ্যাকাউন্ট
+          Account
         </Link>
       </div>
     </div>
@@ -214,7 +214,7 @@ function SignInForm({ value, onValueChange, onRequestAccess }: SignInFormProps) 
 
   const loginCheck = classifyLogin(value)
   const loginError = (submitted || (loginTouched && value.trim())) && !loginCheck.ok ? bnError(loginCheck.error) : null
-  const passwordError = submitted && !password ? 'পাসওয়ার্ড লিখুন।' : null
+  const passwordError = submitted && !password ? 'Password লিখুন।' : null
   const forgotHref =
     loginCheck.ok && loginCheck.kind === 'email'
       ? `/forgot-password?email=${encodeURIComponent(loginCheck.value)}`
@@ -239,10 +239,10 @@ function SignInForm({ value, onValueChange, onRequestAccess }: SignInFormProps) 
       const { user } = await login(loginCheck.value, password)
       const name = firstName(user.name)
       if (user.temp_password) {
-        toast.warning('আপনি অস্থায়ী পাসওয়ার্ড ব্যবহার করছেন', {
-          description: 'অ্যাকাউন্ট নিরাপদ রাখতে নিজের পাসওয়ার্ড সেট করুন।',
+        toast.warning('আপনি অস্থায়ী Password ব্যবহার করছেন', {
+          description: 'Account নিরাপদ রাখতে নিজের Password সেট করুন।',
           duration: 12000,
-          action: { label: 'এখনই বদলান', onClick: () => router.push('/account#password') },
+          action: { label: 'এখনই পরিবর্তন করুন', onClick: () => router.push('/account#password') },
         })
       } else {
         toast.success(name ? `আবার স্বাগতম, ${name}!` : 'আবার স্বাগতম!')
@@ -250,7 +250,7 @@ function SignInForm({ value, onValueChange, onRequestAccess }: SignInFormProps) 
       router.replace('/download')
     } catch (err) {
       const status = apiErrorStatus(err)
-      setFormError({ message: apiErrorMessage(err, 'সাইন ইন হয়নি। আবার চেষ্টা করুন।'), status })
+      setFormError({ message: apiErrorMessage(err, 'Sign in হয়নি। আবার চেষ্টা করুন।'), status })
       if (status === 401) {
         // Clear the wrong password without flagging the now-empty field as
         // "Please enter your password." under the "Incorrect…" message.
@@ -267,14 +267,14 @@ function SignInForm({ value, onValueChange, onRequestAccess }: SignInFormProps) 
 
   // 403 covers "waiting for approval", "blocked" and "no password yet": not
   // the visitor's mistake, so it's shown as a notice rather than an error.
-  const needsPassword = formError ? /password yet|forgot password|পাসওয়ার্ড সেট|পাসওয়ার্ড ভুলে/i.test(formError.message) : false
+  const needsPassword = formError ? /password yet|forgot password|Password সেট|Password ভুলে/i.test(formError.message) : false
   const errorTone = formError?.status === 403 || formError?.status === 429 ? 'warning' : 'danger'
 
   return (
     <form onSubmit={onSubmit} noValidate className="relative" aria-describedby="signin-intro">
-      <h2 className="sr-only">সাইন ইন</h2>
+      <h2 className="sr-only">Sign in</h2>
       <p id="signin-intro" className="sr-only">
-        অ্যাকাউন্ট খোলার সময় দেওয়া ইমেইল বা মোবাইল নম্বর দিয়ে সাইন ইন করুন।
+        Account খোলার সময় দেওয়া Email বা মোবাইল নম্বর দিয়ে Sign in করুন।
       </p>
 
       {formError && (
@@ -286,7 +286,7 @@ function SignInForm({ value, onValueChange, onRequestAccess }: SignInFormProps) 
             needsPassword ? (
               <Link href={forgotHref} className="btn-outline btn-sm">
                 <KeyRound className="w-4 h-4" aria-hidden="true" />
-                পাসওয়ার্ড সেট করুন
+                Password সেট করুন
               </Link>
             ) : undefined
           }
@@ -296,7 +296,7 @@ function SignInForm({ value, onValueChange, onRequestAccess }: SignInFormProps) 
       )}
 
       <div className="space-y-4">
-        <Field htmlFor="signin-login" label="ইমেইল বা মোবাইল নম্বর" error={loginError}>
+        <Field htmlFor="signin-login" label="Email বা মোবাইল নম্বর" error={loginError}>
           <input
             id="signin-login"
             name="login"
@@ -306,7 +306,7 @@ function SignInForm({ value, onValueChange, onRequestAccess }: SignInFormProps) 
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="01XXXXXXXXX বা ইমেইল"
+            placeholder="01XXXXXXXXX বা Email"
             value={value}
             onChange={e => {
               onValueChange(e.target.value)
@@ -324,13 +324,13 @@ function SignInForm({ value, onValueChange, onRequestAccess }: SignInFormProps) 
           ref={passwordRef}
           id="signin-password"
           name="password"
-          label="পাসওয়ার্ড"
+          label="Password"
           labelAside={
             <Link
               href={forgotHref}
               className="link-tap text-link text-sm"
             >
-              পাসওয়ার্ড ভুলে গেছেন?
+              Password ভুলে গেছেন?
             </Link>
           }
           autoComplete="current-password"
@@ -347,22 +347,22 @@ function SignInForm({ value, onValueChange, onRequestAccess }: SignInFormProps) 
       <button ref={submitRef} type="submit" className="btn-primary w-full mt-6" disabled={submitting}>
         {submitting ? (
           <>
-            <Spinner size="sm" label={null} /> সাইন ইন হচ্ছে…
+            <Spinner size="sm" label={null} /> Sign in হচ্ছে…
           </>
         ) : (
           <>
-            সাইন ইন
+            Sign in
           </>
         )}
       </button>
       <p aria-live="polite" className="empty:hidden mt-3 text-center text-xs text-slate-400">
-        {slow ? 'সার্ভার চালু হচ্ছে। দিনের প্রথম সাইন ইনে এক মিনিট পর্যন্ত লাগতে পারে।' : ''}
+        {slow ? 'সার্ভার চালু হচ্ছে। দিনের প্রথম Sign in-এ এক মিনিট পর্যন্ত লাগতে পারে।' : ''}
       </p>
 
       <p className="mt-5 text-sm text-slate-400">
-        অ্যাকাউন্ট নেই?{' '}
+        Account নেই?{' '}
         <button type="button" onClick={onRequestAccess} className="link-tap text-link">
-          নতুন অ্যাকাউন্ট খুলুন
+          Create Account
         </button>
       </p>
     </form>
@@ -396,8 +396,8 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
   const rules = useCreditRules()
   const emailOn = useEmailOn()
   const emailHint = emailOn
-    ? 'দিলে পাসওয়ার্ড এখানে যাবে আর নিজেই পাসওয়ার্ড রিসেট করতে পারবেন। না থাকলে খালি রাখুন, পাসওয়ার্ড WhatsApp-এ পাবেন।'
-    : 'না দিলেও চলে। দিলে পরে ইমেইল দিয়েও সাইন ইন করতে পারবেন।'
+    ? 'দিলে Password এখানে যাবে এবং নিজেই Password Reset করতে পারবেন। না থাকলে খালি রাখুন, Password WhatsApp-এ পাবেন।'
+    : 'ঐচ্ছিক। দিলে পরে Email দিয়েও Sign in করতে পারবেন।'
   const submitRef = useRef<HTMLButtonElement>(null)
   const focusAfterRef = useFocusWhenIdle(submitting)
 
@@ -413,10 +413,10 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
     email: show('email') ? bnError(errorOf(checks.email)) : null,
     phone: show('phone') ? bnError(errorOf(checks.phone)) : null,
   }
-  const agreeError = submitted && !agreed ? 'চালিয়ে যেতে ব্যবহারের শর্তাবলি ও প্রাইভেসি পলিসিতে সম্মতি দিন।' : null
+  const agreeError = submitted && !agreed ? 'চালিয়ে যেতে Terms of Service ও Privacy Policy-তে সম্মতি দিন।' : null
   const phoneHint = checks.phone.ok
-    ? `এভাবে সেভ হবে: ${formatPhone(checks.phone.value)}`
-    : 'বাংলাদেশি মোবাইল নম্বর, যেমন 01712-345678। বিদেশি নম্বর হলে + আর দেশের কোড দিয়ে শুরু করুন।'
+    ? `এভাবে Save হবে: ${formatPhone(checks.phone.value)}`
+    : 'বাংলাদেশি মোবাইল নম্বর, যেমন 01712-345678। বিদেশি নম্বর হলে + এবং দেশের কোড দিয়ে শুরু করুন।'
 
   const touch = (field: RequestField) => setTouched(t => (t[field] ? t : { ...t, [field]: true }))
 
@@ -448,7 +448,7 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
       setSuccess({ name: body.name, email: body.email ?? null, phone: body.phone, message })
     } catch (err) {
       setFormError({
-        message: apiErrorMessage(err, 'অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।'),
+        message: apiErrorMessage(err, 'আবেদন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।'),
         status: apiErrorStatus(err),
       })
       focusAfterRef.current = submitRef.current
@@ -487,10 +487,10 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
 
   return (
     <form onSubmit={onSubmit} noValidate className="relative" aria-describedby="request-intro">
-      <h2 className="sr-only">নতুন অ্যাকাউন্ট</h2>
+      <h2 className="sr-only">নতুন Account</h2>
       <p id="request-intro" className="mb-5 text-sm leading-relaxed text-slate-400">
-        অ্যাডমিন অনুমোদন দিলে পাসওয়ার্ড পাবেন
-        {rules.enabled && rules.free_credits > 0 ? `, সাথে ${creditsBn(rules.free_credits)} ফ্রি` : ''}।
+        তথ্য যাচাইয়ের পর আপনার Password পাঠানো হবে
+        {rules.enabled && rules.free_credits > 0 ? `, সাথে ${creditsBn(rules.free_credits)} Free` : ''}।
       </p>
 
       {formError && (
@@ -507,7 +507,7 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
                   onClick={() => onSignIn(duplicatePrefill)}
                 >
                   <LogIn className="w-4 h-4" aria-hidden="true" />
-                  সাইন ইন
+                  Sign in
                 </button>
                 <Link
                   href={
@@ -518,7 +518,7 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
                   className="btn-outline btn-sm"
                 >
                   <KeyRound className="w-4 h-4" aria-hidden="true" />
-                  পাসওয়ার্ড রিসেট
+                  Password Reset
                 </Link>
               </>
             ) : undefined
@@ -553,7 +553,7 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
 
         <Field
           htmlFor="request-email"
-          label="ইমেইল"
+          label="Email"
           optional
           error={errors.email}
           hint={emailHint}
@@ -608,7 +608,7 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
           htmlFor="request-note"
           label="প্রতিষ্ঠান / বিভাগ"
           optional
-          hint="অ্যাডমিনকে আপনাকে চিনতে সাহায্য করে।"
+          hint="আপনার পরিচয় যাচাইয়ে সহায়ক।"
         >
           <input
             id="request-note"
@@ -620,7 +620,7 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
             value={note}
             onChange={e => setNote(e.target.value)}
             disabled={submitting}
-            aria-describedby={describedBy('request-note', null, 'অ্যাডমিনকে আপনাকে চিনতে সাহায্য করে।')}
+            aria-describedby={describedBy('request-note', null, 'আপনার পরিচয় যাচাইয়ে সহায়ক।')}
             className="input-field"
           />
         </Field>
@@ -644,11 +644,11 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
             />
             <span>
               <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-link">
-                ব্যবহারের শর্তাবলি
+                Terms of Service
               </Link>{' '}
               ও{' '}
               <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-link">
-                প্রাইভেসি পলিসি
+                Privacy Policy
               </Link>
               -তে সম্মতি দিচ্ছি।
             </span>
@@ -662,11 +662,11 @@ function RequestAccessForm({ onSignIn }: { onSignIn: (prefill: string) => void }
       <button ref={submitRef} type="submit" className="btn-primary w-full mt-6" disabled={submitting}>
         {submitting ? (
           <>
-            <Spinner size="sm" label={null} /> অনুরোধ পাঠানো হচ্ছে…
+            <Spinner size="sm" label={null} /> জমা হচ্ছে…
           </>
         ) : (
           <>
-            অ্যাকাউন্টের অনুরোধ পাঠান
+            Create Account
           </>
         )}
       </button>
@@ -697,35 +697,35 @@ function RequestSuccessPanel({
 
   const steps: { title: string; body: ReactNode }[] = [
     {
-      title: 'অ্যাডমিন আপনার অনুরোধ দেখবেন',
-      body: 'প্রতিটি অনুরোধ হাতে যাচাই করা হয়, তাই কত সময় লাগবে তা অ্যাডমিনের ওপর নির্ভর করে।',
+      title: 'আপনার আবেদন যাচাই করা হবে',
+      body: 'আমাদের টিম প্রতিটি আবেদন যত দ্রুত সম্ভব যাচাই করে।',
     },
     success.email && emailOn
       ? {
-          title: 'ইমেইলে পাসওয়ার্ড পাবেন',
+          title: 'Email-এ Password পাবেন',
           body: (
             <>
               পাঠানো হবে <span className="text-slate-200 break-all">{success.email}</span> ঠিকানায়। না পেলে Spam বা
-              Promotions ফোল্ডার দেখুন।
+              Promotions Folder দেখুন।
             </>
           ),
         }
       : {
-          title: 'WhatsApp-এ পাসওয়ার্ড পাবেন',
+          title: 'WhatsApp-এ Password পাবেন',
           body: (
             <>
               পাঠানো হবে <span className="text-slate-200 whitespace-nowrap">{formatPhone(success.phone)}</span> নম্বরে।
-              নম্বরটিতে WhatsApp চালু রাখুন।
+              নম্বরটিতে WhatsApp সক্রিয় থাকা প্রয়োজন।
             </>
           ),
         },
     {
-      title: 'সাইন ইন করে নিজের পাসওয়ার্ড সেট করুন',
+      title: 'Sign in করে নিজের Password সেট করুন',
       body: (
         <>
-          {success.email ? 'ইমেইল বা ' : ''}
-          <span className="text-slate-200 whitespace-nowrap">{formatPhone(success.phone)}</span> আর অস্থায়ী পাসওয়ার্ড দিয়ে
-          সাইন ইন করুন, তারপর অ্যাকাউন্ট পেজে পাসওয়ার্ড বদলে নিন।
+          {success.email ? 'Email বা ' : ''}
+          <span className="text-slate-200 whitespace-nowrap">{formatPhone(success.phone)}</span> এবং অস্থায়ী Password দিয়ে
+          Sign in করুন, তারপর Account পেজে Password পরিবর্তন করুন।
         </>
       ),
     },
@@ -734,10 +734,10 @@ function RequestSuccessPanel({
   return (
     <div className="fade-up">
       <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-white outline-none">
-        অনুরোধ পাঠানো হয়েছে{name ? `, ${name}` : ''}
+        আবেদন জমা হয়েছে{name ? `, ${name}` : ''}
       </h2>
       <p role="status" className="mt-1.5 text-sm text-slate-400">
-        {translateServerText(success.message) || 'আপনার অনুরোধ অ্যাডমিনের অনুমোদনের অপেক্ষায় আছে।'}
+        {translateServerText(success.message) || 'আপনার আবেদন অনুমোদনের অপেক্ষায় আছে।'}
       </p>
 
       <ol className="mt-5 list-decimal space-y-3.5 pl-5 text-sm marker:text-slate-400">
@@ -750,15 +750,15 @@ function RequestSuccessPanel({
       </ol>
 
       <p className="mt-5 border-t border-line pt-4 text-sm leading-relaxed text-slate-400">
-        অনুমোদনের আগে সাইন ইন করলে দেখাবে অ্যাকাউন্ট অপেক্ষায় আছে। আবার অনুরোধ পাঠানোর দরকার নেই।
+        অনুমোদনের আগে Sign in করা যাবে না। পুনরায় আবেদন করার প্রয়োজন নেই।
       </p>
 
       <div className="mt-5 grid gap-2.5">
         <button type="button" onClick={onSignIn} className="btn-primary w-full">
-          সাইন ইন করতে যান
+          Sign in
         </button>
         <button type="button" onClick={onStartOver} className="btn-ghost w-full">
-          অন্য কারও জন্য অনুরোধ করুন
+          আরেকটি আবেদন করুন
         </button>
       </div>
     </div>

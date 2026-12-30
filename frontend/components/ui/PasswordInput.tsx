@@ -91,7 +91,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
         <button
           type="button"
           onClick={() => setVisible(v => !v)}
-          aria-label={visible ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখান'}
+          aria-label={visible ? 'Password লুকান' : 'Password দেখান'}
           aria-pressed={visible}
           aria-controls={id}
           disabled={rest.disabled}

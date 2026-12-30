@@ -538,9 +538,9 @@ def build_credentials_email(
     if new_password:
         subject = f"Your new {BRAND} password"
         heading = "Your new temporary password"
-        preheader = "An administrator issued you a new temporary password."
+        preheader = "Our team issued you a new temporary password."
         intro = (
-            "An administrator has issued a new temporary password for your "
+            "Our team has issued a new temporary password for your "
             f"{BRAND} account. Your previous password no longer works."
         )
     else:
@@ -576,7 +576,7 @@ def build_credentials_email(
         ),
     ))
     footer = (
-        f"You're receiving this email because an administrator approved access to "
+        f"You're receiving this email because our team approved access to "
         f"{_e(BRAND)} for {_e(to)}. If you didn't request an account, you can ignore it."
     )
     html_body = _layout(title=subject, preheader=preheader, heading=heading, body=body, footer=footer)
@@ -599,7 +599,7 @@ def build_credentials_email(
         f"Never share your password. The {BRAND} team will never ask for it.",
         "",
         "--",
-        f"You're receiving this email because an administrator approved access to {BRAND} "
+        f"You're receiving this email because our team approved access to {BRAND} "
         f"for {_one_line(to)}. If you didn't request an account, you can ignore it.",
     ]
     return subject, html_body, "\n".join(lines) + "\n"
@@ -677,7 +677,7 @@ def build_test_email(to: str) -> tuple[str, str, str]:
             "so students receive their passwords in the inbox."
         ),
     ))
-    footer = f"You're receiving this because an administrator sent a test email to {_e(to)}."
+    footer = f"You're receiving this because our team sent a test email to {_e(to)}."
     html_body = _layout(title=subject, preheader=preheader, heading=heading, body=body, footer=footer)
     text = "\n".join((
         intro,
@@ -688,7 +688,7 @@ def build_test_email(to: str) -> tuple[str, str, str]:
         "domain (SPF/DKIM) with your email provider.",
         "",
         "--",
-        f"You're receiving this because an administrator sent a test email to {_one_line(to)}.",
+        f"You're receiving this because our team sent a test email to {_one_line(to)}.",
     )) + "\n"
     return subject, html_body, text
 

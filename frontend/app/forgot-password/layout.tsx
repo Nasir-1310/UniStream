@@ -4,8 +4,8 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'পাসওয়ার্ড ভুলে গেছেন',
-  description: 'নতুন UniStream Downloader পাসওয়ার্ড সেট করার লিংক ইমেইলে পান।',
+  title: 'Password ভুলে গেছেন',
+  description: 'নতুন UniStream Downloader Password সেট করার Link Email-এ পান।',
 }
 
 export default function ForgotPasswordLayout({ children }: { children: React.ReactNode }) {

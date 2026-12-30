@@ -13,7 +13,7 @@ export interface CreditRules {
   enabled: boolean
   free_credits: number
   credits_per_taka: number
-  /** Videos and MP3s: `video_credits` for every started `video_minutes`. */
+  /** Videos and MP3s: `video_credits` for `video_minutes`, longer and shorter ones in proportion. */
   video_minutes: number
   video_credits: number
   /** Photos, also as ZIP or PDF: `photo_credits` for every started `photo_pages`. */
@@ -68,8 +68,8 @@ export const DEFAULT_RULES: CreditRules = {
   enabled: true,
   free_credits: 50,
   credits_per_taka: 10,
-  video_minutes: 2,
-  video_credits: 10,
+  video_minutes: 5,
+  video_credits: 20,
   photo_pages: 50,
   photo_credits: 10,
   min_topup_taka: 10,
@@ -80,9 +80,10 @@ export const DEFAULT_RULES: CreditRules = {
 /** Lengths are rounded: a video of 2:03 still counts as two minutes. */
 const GRACE_SECONDS = 5
 
+/** In proportion to the length, for every started minute; one minute when it is unknown. */
 export function videoCost(rules: CreditRules, seconds: number | null | undefined): number {
-  const blocks = Math.ceil(((seconds || 0) - GRACE_SECONDS) / (rules.video_minutes * 60))
-  return Math.max(1, blocks) * rules.video_credits
+  const minutes = Math.max(1, Math.ceil(((seconds || 0) - GRACE_SECONDS) / 60))
+  return Math.ceil((minutes * rules.video_credits) / rules.video_minutes)
 }
 
 export function photoCost(rules: CreditRules, count: number): number {
@@ -96,7 +97,7 @@ export function takaOf(rules: CreditRules, credits: number): string {
 }
 
 export function creditsBn(count: number): string {
-  return `${count.toLocaleString('en-US')} ক্রেডিট`
+  return `${count.toLocaleString('en-US')} Credit`
 }
 
 // The price list is the same for everyone and rarely changes: asked for once per visit.

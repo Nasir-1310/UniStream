@@ -73,13 +73,13 @@ import { mayHavePhotos, validateVideoUrl, type Platform } from '@/lib/validation
 /** The API's message for an expired or revoked session, as the page shows it (in Bangla). */
 const SESSION_EXPIRED_TEXT = translateServerText('Your session has expired. Please sign in again.')
 /** The stream's refusal of a spent or expired ticket ("This download link has expired…"). */
-const TICKET_EXPIRED_RE = /download link has expired|ডাউনলোড লিংকের মেয়াদ শেষ/i
+const TICKET_EXPIRED_RE = /download link has expired|Download Link-এর মেয়াদ শেষ/i
 /** Show the "server is waking up" hint after this long. */
 const SLOW_ANALYSIS_MS = 8000
 /** Reconnect attempts after a dropped progress stream (the server keeps the download for 10 minutes). */
 const MAX_RECONNECTS = 8
 /** The server's refusal of a download it no longer has (older servers sent it with code "auth"). */
-const JOB_GONE_RE = /interrupted for too long|stopped while the page was away|ডাউনলোড থেমে গেছে/i
+const JOB_GONE_RE = /interrupted for too long|stopped while the page was away|Download থেমে গেছে/i
 const RECONNECT_DELAY_MS = 2000
 
 const STARTING: DownloadProgressEvent = {
@@ -156,8 +156,8 @@ function saveFile(href: string): void {
 function remainingText(usage: Usage): string {
   if (usage.limit === null) return ''
   const remaining = usage.remaining ?? Math.max(0, usage.limit - usage.used)
-  if (remaining <= 0) return 'এটাই ছিল আজকের শেষ ডাউনলোড।'
-  return `আজ আরও ${countBn(remaining, 'ডাউনলোড')} বাকি।`
+  if (remaining <= 0) return 'এটাই ছিল আজকের শেষ Download।'
+  return `আজ আরও ${countBn(remaining, 'Download')} বাকি।`
 }
 
 function prefersReducedMotion(): boolean {
@@ -178,7 +178,7 @@ export default function DownloadPage() {
   } else if (error && !loading) {
     content = (
       <div className="max-w-md">
-        <Alert tone="danger" title="আপনার অ্যাকাউন্ট লোড করা যায়নি">
+        <Alert tone="danger" title="আপনার Account লোড করা যায়নি">
           {error}
         </Alert>
         <button type="button" onClick={() => refresh().catch(() => undefined)} className="btn-primary w-full mt-4">
@@ -188,7 +188,7 @@ export default function DownloadPage() {
       </div>
     )
   } else {
-    content = <PageLoader label="আপনার অ্যাকাউন্ট লোড হচ্ছে…" />
+    content = <PageLoader label="আপনার Account লোড হচ্ছে…" />
   }
 
   return (
@@ -353,7 +353,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       return
     }
     if (!online) {
-      setUrlError('আপনি অফলাইনে আছেন। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।')
+      setUrlError('আপনি Offline-এ আছেন। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।')
       return
     }
 
@@ -415,12 +415,12 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       setResult({ info, url: videoUrl, platform })
       setAnnouncement(
         info.formats.length
-          ? `${info.title || 'এই ভিডিও'}-এর জন্য ${countBn(info.formats.length, 'ডাউনলোড অপশন')} পাওয়া গেছে।`
-          : 'এই লিংকে ডাউনলোড করার মতো কিছু নেই।',
+          ? `${info.title || 'এই Video'}-এর জন্য ${countBn(info.formats.length, 'Download অপশন')} পাওয়া গেছে।`
+          : 'এই Link-এ Download করার মতো কিছু নেই।',
       )
     } catch (err) {
       if (signal.aborted || analysisRef.current !== controller) return
-      const message = apiErrorMessage(err, 'এই লিংক থেকে কিছু আনা যায়নি। লিংকটি দেখে আবার চেষ্টা করুন।')
+      const message = apiErrorMessage(err, 'এই Link থেকে কিছু আনা যায়নি। Link-টি দেখে আবার চেষ্টা করুন।')
       if (fromGallery) {
         toast.error('আনা যায়নি', { description: message })
       } else {
@@ -454,12 +454,12 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       if (!navigator.clipboard?.readText) throw new Error('Clipboard unavailable')
       text = (await navigator.clipboard.readText()).trim()
     } catch {
-      toast.info('ক্লিপবোর্ড খোলা যায়নি', { description: 'লিংকের বক্সে চেপে ধরে Paste বেছে নিন।' })
+      toast.info('Clipboard খোলা যায়নি', { description: 'Link-এর বক্সে চেপে ধরে Paste নির্বাচন করুন।' })
       inputRef.current?.focus()
       return
     }
     if (!text) {
-      toast.info('ক্লিপবোর্ড খালি', { description: 'আগে একটি ভিডিও বা ছবির লিংক কপি করুন, তারপর পেস্ট চাপুন।' })
+      toast.info('Clipboard খালি', { description: 'আগে একটি Video বা ছবির Link Copy করুন, তারপর Paste-এ ক্লিক করুন।' })
       return
     }
     const link = extractLink(text)
@@ -526,7 +526,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
     if (!analysed || activeRef.current) return
     const formatId = format.format_id
     if (!online) {
-      toast.error('আপনি অফলাইনে আছেন', { description: 'ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।' })
+      toast.error('আপনি Offline-এ আছেন', { description: 'ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।' })
       return
     }
     // The cache can be fresher than this render (another tab finished a download).
@@ -540,7 +540,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
     setActiveId(formatId)
     setLimitNotice(null)
     setRow(formatId, { status: 'active', progress: STARTING })
-    if (!isRetry) setAnnouncement(`ডাউনলোড শুরু হচ্ছে: ${formatName(format)}।`)
+    if (!isRetry) setAnnouncement(`Download শুরু হচ্ছে: ${formatName(format)}।`)
 
     let ticket: string
     try {
@@ -612,9 +612,9 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
         if (event.status !== lastStatus) {
           lastStatus = event.status
           if (event.status === 'merging') {
-            setAnnouncement(format.type === 'audio' ? 'MP3-তে রূপান্তর হচ্ছে।' : 'প্রায় শেষ: ফাইল প্রস্তুত হচ্ছে।')
+            setAnnouncement(format.type === 'audio' ? 'MP3-তে রূপান্তর হচ্ছে।' : 'প্রায় শেষ: File প্রস্তুত হচ্ছে।')
           } else if (event.status === 'queued') {
-            setAnnouncement('অনেকে ডাউনলোড করছেন। আপনার ডাউনলোড লাইনে আছে, নিজে থেকেই শুরু হবে।')
+            setAnnouncement('অনেক ব্যবহারকারী Download করছেন। আপনার Download লাইনে আছে, নিজে থেকেই শুরু হবে।')
           }
         }
         setRow(formatId, { status: 'active', progress: event })
@@ -631,7 +631,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
           // The download keeps running on the server; reconnect when the user
           // comes back instead of spending the retries while the page sleeps.
           const resumeUrl = downloadResumeUrl(jobId, resumeCode)
-          setAnnouncement('সার্ভারে ডাউনলোড চলছে। পেজে ফিরলে অগ্রগতি আবার দেখাবে।')
+          setAnnouncement('সার্ভারে Download চলছে। পেজে ফিরলে অগ্রগতি আবার দেখাবে।')
           const onVisible = () => {
             if (document.visibilityState !== 'visible') return
             document.removeEventListener('visibilitychange', onVisible)
@@ -663,17 +663,17 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       endStream()
       const message =
         navigator.onLine === false
-          ? 'আপনি অফলাইন হয়ে যাওয়ায় ডাউনলোড থেমে গেছে। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।'
+          ? 'আপনি Offline হয়ে যাওয়ায় Download থেমে গেছে। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।'
           : received
-          ? 'ডাউনলোড শেষ হওয়ার আগেই সংযোগ বিচ্ছিন্ন হয়েছে। আবার চেষ্টা করুন। অসম্পূর্ণ ডাউনলোডের জন্য কিছু কাটা হয়নি।'
-          : 'ডাউনলোড সার্ভারে পৌঁছানো যায়নি। একটু পর আবার চেষ্টা করুন।'
+          ? 'Download শেষ হওয়ার আগেই সংযোগ বিচ্ছিন্ন হয়েছে। আবার চেষ্টা করুন। অসম্পূর্ণ Download-এর জন্য কোনো চার্জ করা হয়নি।'
+          : 'Download সার্ভারে পৌঁছানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।'
       setRow(formatId, { status: 'error', message, retryable: true })
-      setAnnouncement(`ডাউনলোড ব্যর্থ হয়েছে। ${message}`)
+      setAnnouncement(`Download ব্যর্থ হয়েছে। ${message}`)
     }
 
     if (!open(downloadProgressUrl(ticket))) {
       endStream()
-      setRow(formatId, { status: 'error', message: 'ডাউনলোড শুরু করা যায়নি। আবার চেষ্টা করুন।', retryable: true })
+      setRow(formatId, { status: 'error', message: 'Download শুরু করা যায়নি। আবার চেষ্টা করুন।', retryable: true })
     }
   }
 
@@ -681,7 +681,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
   function refuseDownload(format: VideoFormat, err: unknown) {
     const formatId = format.format_id
     const status = apiErrorStatus(err)
-    const message = apiErrorMessage(err, 'ডাউনলোড শুরু করা যায়নি। আবার চেষ্টা করুন।')
+    const message = apiErrorMessage(err, 'Download শুরু করা যায়নি। আবার চেষ্টা করুন।')
     if (status === 401) {
       // lib/api has already ended the session and is taking the user to sign in.
       setRow(formatId, { status: 'error', message, retryable: false })
@@ -708,13 +708,13 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       // 5xx: worth another try.
       setRow(formatId, { status: 'error', message, retryable: status !== 400 && status !== 422 })
     }
-    setAnnouncement(`ডাউনলোড শুরু হয়নি। ${message}`)
+    setAnnouncement(`Download শুরু হয়নি। ${message}`)
   }
 
   function finishDownload(format: VideoFormat, event: DownloadProgressEvent) {
     const formatId = format.format_id
     if (!event.token) {
-      setRow(formatId, { status: 'error', message: 'ফাইল প্রস্তুত হয়নি। আবার চেষ্টা করুন।', retryable: true })
+      setRow(formatId, { status: 'error', message: 'File প্রস্তুত হয়নি। আবার চেষ্টা করুন।', retryable: true })
       return
     }
     saveFile(downloadFileUrl(event.token))
@@ -735,35 +735,35 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
       })
     }
     const left = paid
-      ? `${creditsBn(paid.charged)} কাটা হয়েছে${paid.balance === null ? '' : `, আছে ${formatNumber(paid.balance)}`}।`
+      ? `${creditsBn(paid.charged)} চার্জ করা হয়েছে${paid.balance === null ? '' : `, বর্তমান Balance ${formatNumber(paid.balance)}`}।`
       : event.usage
       ? remainingText(event.usage)
       : ''
     // iPhone saves downloads to the Files app, not Photos: say where to look.
     const saved = isIos()
-      ? 'Safari এখন ফাইলটি নামাচ্ছে (বড় ফাইলে কয়েক মিনিট লাগে)। অ্যাড্রেস বারের ↓ আইকনে অগ্রগতি দেখুন। শেষ হলে Files অ্যাপ → Downloads-এ পাবেন; Photos-এ রাখতে ফাইলটি খুলে Share → Save Video চাপুন।'
-      : 'আপনার ডিভাইসে সেভ হয়েছে।'
-    toast.success('ডাউনলোড সম্পূর্ণ', {
+      ? 'Safari এখন File-টি Download করছে (বড় File-এ কয়েক মিনিট লাগে)। অ্যাড্রেস বারের ↓ আইকনে অগ্রগতি দেখুন। শেষ হলে Files App → Downloads-এ পাবেন; Photos-এ রাখতে File-টি খুলে Share → Save Video চাপুন।'
+      : 'আপনার ডিভাইসে Save হয়েছে।'
+    toast.success('Download সম্পূর্ণ', {
       description: `${saved}${left ? ` ${left}` : ''}`,
       duration: isIos() ? 15_000 : undefined,
     })
-    setAnnouncement(`ডাউনলোড সম্পূর্ণ: ${formatName(format)}। ${left}`)
+    setAnnouncement(`Download সম্পূর্ণ: ${formatName(format)}। ${left}`)
   }
 
   function failDownload(format: VideoFormat, event: DownloadProgressEvent, isRetry: boolean) {
     const formatId = format.format_id
     // The stream's messages come from the API in English: shown in Bangla.
-    const message = translateServerText(event.error?.trim()) || 'ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।'
+    const message = translateServerText(event.error?.trim()) || 'Download ব্যর্থ হয়েছে। আবার চেষ্টা করুন।'
     if (event.code === 'gone' || (event.code === 'auth' && JOB_GONE_RE.test(`${event.error ?? ''} ${message}`))) {
       // The server no longer has this download (left too long, or it
       // restarted). Nothing is wrong with the account: offer Retry, never
       // sign-out, and don't silently start a long download over again.
       setRow(formatId, {
         status: 'error',
-        message: 'ডাউনলোড শেষ হওয়ার আগেই থেমে গেছে (পেজটি দীর্ঘক্ষণ বন্ধ ছিল, বা সার্ভার রিস্টার্ট হয়েছে)। এর জন্য কিছু কাটা হয়নি। আবার চেষ্টা করুন।',
+        message: 'Download শেষ হওয়ার আগেই থেমে গেছে (পেজটি দীর্ঘক্ষণ বন্ধ ছিল, বা সার্ভার রিস্টার্ট হয়েছে)। এর জন্য কোনো চার্জ করা হয়নি। আবার চেষ্টা করুন।',
         retryable: true,
       })
-      setAnnouncement('ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।')
+      setAnnouncement('Download ব্যর্থ হয়েছে। আবার চেষ্টা করুন।')
       return
     }
     switch (event.code) {
@@ -803,7 +803,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
         // ordinary failures: worth another try.
         setRow(formatId, { status: 'error', message, retryable: true })
     }
-    setAnnouncement(`ডাউনলোড ব্যর্থ হয়েছে। ${message}`)
+    setAnnouncement(`Download ব্যর্থ হয়েছে। ${message}`)
   }
 
   function cancelDownload() {
@@ -811,8 +811,8 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
     if (!formatId) return
     endStream()
     setRow(formatId, IDLE)
-    toast.info('ডাউনলোড বাতিল হয়েছে', { description: credits ? 'কোনো ক্রেডিট কাটেনি।' : 'এটি আজকের সীমায় গোনা হয়নি।' })
-    setAnnouncement('ডাউনলোড বাতিল হয়েছে।')
+    toast.info('Download বাতিল হয়েছে', { description: credits ? 'কোনো Credit চার্জ করা হয়নি।' : 'এটি আজকের সীমায় গোনা হয়নি।' })
+    setAnnouncement('Download বাতিল হয়েছে।')
   }
 
   /** "Report this problem" on a failed download: the link, quality and error go along. */
@@ -866,20 +866,20 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
   const exhausted = !credits && !hasDownloadsLeft(usage)
   const short = credits !== null && price !== null && price > credits.balance
   const blockedReason = !online
-    ? 'আপনি অফলাইনে আছেন। ডাউনলোড করতে ইন্টারনেটে যুক্ত হন।'
+    ? 'আপনি Offline-এ আছেন। Download করতে ইন্টারনেটে যুক্ত হন।'
     : short
-    ? `এই ভিডিওর জন্য আরও ${creditsBn(price - credits.balance)} লাগবে। আপনার আছে ${formatNumber(credits.balance)}।`
+    ? `এই Video-র জন্য আরও ${creditsBn(price - credits.balance)} প্রয়োজন। বর্তমান Balance ${formatNumber(credits.balance)}।`
     : exhausted
     ? usage.limit === 0
-      ? 'আপনার অ্যাকাউন্টে ডাউনলোড বন্ধ আছে। ভুল মনে হলে অ্যাডমিনের সাথে যোগাযোগ করুন।'
-      : `আজকের সব ডাউনলোড ব্যবহার হয়ে গেছে। আবার চালু হবে ${resetTimeText(usage)}-এ।`
+      ? 'আপনার Account-এ Download বন্ধ আছে। ভুল মনে হলে আমাদের সাথে যোগাযোগ করুন।'
+      : `আজকের সব Download ব্যবহার হয়ে গেছে। আবার চালু হবে ${resetTimeText(usage)}-এ।`
     : null
   const lockedReason = activeId
-    ? 'একটি ডাউনলোড চলছে। আরেকটি লিংক আনার আগে এটি শেষ হওয়া পর্যন্ত অপেক্ষা করুন, অথবা বাতিল করুন।'
+    ? 'একটি Download চলছে। আরেকটি Link আনার আগে এটি শেষ হওয়া পর্যন্ত অপেক্ষা করুন, অথবা বাতিল করুন।'
     : savingPhotos
-    ? 'ছবি নামছে। আরেকটি লিংক আনার আগে শেষ হওয়া পর্যন্ত অপেক্ষা করুন, অথবা বাতিল করুন।'
+    ? 'ছবি Download হচ্ছে। আরেকটি Link আনার আগে শেষ হওয়া পর্যন্ত অপেক্ষা করুন, অথবা বাতিল করুন।'
     : !online
-    ? 'আপনি অফলাইনে আছেন। ভিডিও বা ছবি আনতে ইন্টারনেটে যুক্ত হন।'
+    ? 'আপনি Offline-এ আছেন। Video বা ছবি আনতে ইন্টারনেটে যুক্ত হন।'
     : null
   const sessionExpired = authIssue === SESSION_EXPIRED_TEXT
 
@@ -891,12 +891,12 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
 
       <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <header>
-          <h1 className="text-[1.625rem] font-semibold text-white sm:text-3xl">ভিডিও ও ছবি ডাউনলোড</h1>
+          <h1 className="text-[1.625rem] font-semibold text-white sm:text-3xl">Video ও Photo Download</h1>
           {credits ? (
             <p className="mt-1 text-[15px]">
-              আপনার আছে <span className="font-semibold tabular-nums text-white">{creditsBn(credits.balance)}</span>
+              Balance: <span className="font-semibold tabular-nums text-white">{creditsBn(credits.balance)}</span>
               <button type="button" onClick={() => setTopup({ cost: null })} aria-haspopup="dialog" className="text-link link-tap ml-2">
-                টপ-আপ
+                Recharge
               </button>
             </p>
           ) : (
@@ -906,7 +906,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
         <div className="flex gap-1 max-sm:order-last max-sm:-ml-3.5 max-sm:mt-2 sm:-mr-3.5">
           <TutorialButton
             tutorial={DOWNLOAD_TUTORIAL}
-            label={DOWNLOAD_TUTORIAL.video ? 'ভিডিও গাইড' : 'ব্যবহারের নিয়ম'}
+            label={DOWNLOAD_TUTORIAL.video ? 'Video Guide' : 'How it works'}
             className="btn-ghost whitespace-nowrap"
           />
           <button
@@ -916,38 +916,38 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
             aria-expanded={feedback !== null}
             className="btn-ghost whitespace-nowrap"
           >
-            সমস্যা বা মতামত
+            Report / Feedback
           </button>
         </div>
 
         <div className="mt-5 space-y-3 empty:hidden sm:col-span-2">
           {!online && (
-            <Alert tone="warning" title="আপনি অফলাইনে আছেন">
-              ভিডিও বা ছবি আনতে ও ডাউনলোড করতে ইন্টারনেটে যুক্ত হন।
+            <Alert tone="warning" title="আপনি Offline-এ আছেন">
+              Video বা ছবি আনতে ও Download করতে ইন্টারনেটে যুক্ত হন।
             </Alert>
           )}
           {user.temp_password && !hideTempNotice && (
             <Alert
               tone="info"
-              title="নিজের পাসওয়ার্ড দিন"
+              title="নিজের Password সেট করুন"
               onDismiss={() => setHideTempNotice(true)}
               action={
                 <Link href="/account#password" className="btn-outline">
-                  পাসওয়ার্ড বদলান
+                  Password পরিবর্তন করুন
                 </Link>
               }
             >
-              এখনকার পাসওয়ার্ডটি আমাদের দেওয়া। শুধু আপনি জানেন এমন একটি দিয়ে বদলে নিন।
+              আপনি একটি অস্থায়ী Password ব্যবহার করছেন। নিরাপত্তার জন্য এখনই নিজের Password সেট করুন।
             </Alert>
           )}
           {inAppBrowser && !hideInAppNotice && (
             <Alert tone="info" title="পেজটি Chrome বা Safari-তে খুলুন" onDismiss={() => setHideInAppNotice(true)}>
-              Facebook, Messenger আর Instagram-এর ভেতরের ব্রাউজার প্রায়ই ফাইল ডাউনলোড আটকে দেয়। ⋮ বা ··· মেনু থেকে
-              “Open in browser” বেছে নিন।
+              Facebook, Messenger এবং Instagram-এর ভেতরের ব্রাউজার প্রায়ই File Download আটকে দেয়। ⋮ বা ··· মেনু থেকে
+              “Open in browser” নির্বাচন করুন।
             </Alert>
           )}
           {limitNotice && (
-            <Alert tone="warning" title="ডাউনলোড শুরু হয়নি" onDismiss={() => setLimitNotice(null)}>
+            <Alert tone="warning" title="Download শুরু হয়নি" onDismiss={() => setLimitNotice(null)}>
               {limitNotice}
             </Alert>
           )}
@@ -1015,20 +1015,20 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
                 onBlockedClick={
                   !online ? undefined : short ? () => setTopup({ cost: price }) : exhausted ? () => setMoreOpen(true) : undefined
                 }
-                blockedAction={short ? 'টপ-আপ করুন' : 'আরও ডাউনলোড চাই'}
+                blockedAction={short ? 'Recharge করুন' : 'Download Limit বাড়ান'}
                 price={
                   credits &&
                   price !== null && (
                     <>
                       <span className="font-semibold tabular-nums text-white">{creditsBn(price)}</span>{' '}
-                      <span className="text-slate-400">({takaOf(rules, price)}), সব কোয়ালিটিতে একই</span>
+                      <span className="text-slate-400">({takaOf(rules, price)}), সব Quality-তে একই মূল্য</span>
                     </>
                   )
                 }
                 countingNote={
                   credits
-                    ? 'ডাউনলোড শেষ হলে তবেই ক্রেডিট কাটে, বাতিল বা ব্যর্থ হলে কাটে না।'
-                    : 'শুধু সম্পূর্ণ ডাউনলোড দৈনিক সীমায় গোনা হয়।'
+                    ? 'Download শেষ হলে তবেই Credit চার্জ করা হয়; বাতিল বা অসম্পূর্ণ হলে নয়।'
+                    : 'শুধু সম্পূর্ণ Download দৈনিক সীমায় গোনা হয়।'
                 }
                 headingRef={headingRef}
               />
@@ -1094,7 +1094,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
         open={Boolean(authIssue)}
         onClose={() => setAuthIssue(null)}
         size="sm"
-        title={sessionExpired ? 'আবার সাইন ইন করুন' : 'ডাউনলোড করা যাচ্ছে না'}
+        title={sessionExpired ? 'আবার Sign in করুন' : 'Download করা যাচ্ছে না'}
         description={authIssue}
         footer={
           <>
@@ -1102,7 +1102,7 @@ function Workspace({ user, refresh, signOut, setUser }: WorkspaceProps) {
               এখন না
             </button>
             <button type="button" onClick={goToSignIn} className="btn-primary" data-autofocus>
-              {sessionExpired ? 'আবার সাইন ইন করুন' : 'সাইন আউট'}
+              {sessionExpired ? 'আবার Sign in করুন' : 'Sign out'}
             </button>
           </>
         }

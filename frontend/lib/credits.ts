@@ -66,10 +66,10 @@ export interface CreditOverview extends CreditBalance {
 /** What the backend starts with; shown until the real prices are here. */
 export const DEFAULT_RULES: CreditRules = {
   enabled: true,
-  free_credits: 50,
+  free_credits: 100,
   credits_per_taka: 10,
   video_minutes: 5,
-  video_credits: 20,
+  video_credits: 10,
   photo_pages: 50,
   photo_credits: 10,
   min_topup_taka: 10,

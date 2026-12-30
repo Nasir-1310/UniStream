@@ -158,7 +158,7 @@ class ApiTestCase(unittest.TestCase):
 
         self.addCleanup(self._drop_download_files)
         # These tests cover the daily limits; test_credits.py covers credits.
-        storage.set_setting(credits.SETTING, json.dumps({"enabled": self.credits_on}))
+        storage.set_setting(credits.SETTING, json.dumps({"enabled": self.credits_on, "free_credits": 50}))
         self.client = TestClient(main.app)
 
     @staticmethod

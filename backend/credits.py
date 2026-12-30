@@ -31,12 +31,12 @@ MAX_NUMBER = 100_000
 @dataclass(frozen=True)
 class CreditRules:
     enabled: bool = True
-    free_credits: int = 50
+    free_credits: int = 100
     credits_per_taka: int = 10
     # A video or MP3 of this many minutes costs this many credits; longer and
     # shorter ones cost in proportion, counted by the started minute.
     video_minutes: int = 5
-    video_credits: int = 20
+    video_credits: int = 10
     # Photos, also as ZIP or PDF: this many credits for each started block.
     photo_pages: int = 50
     photo_credits: int = 10

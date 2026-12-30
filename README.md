@@ -18,7 +18,7 @@ of the Institute of Information Technology (IIT), University of Dhaka.
 - **Sign in with email or phone** (Bangladeshi numbers in any common format:
   `017XXXXXXXX`, `8801…`, `+880 17…`) plus the password. Users change their
   password on the Account page and can reset a forgotten one by email.
-- **Credits**: every new account gets 50 free. 10 taka buys 100 more, sent to
+- **Credits**: every new account gets 100 free. 10 taka buys 100 more, sent to
   your bKash number and approved in the admin panel. A download is paid when it
   completes. All prices can be changed in the panel ([Credits](#credits-and-bkash)).
 - **Daily download limit** instead, when credits are switched off (4 videos/day
@@ -107,9 +107,9 @@ Credits are on by default. The first prices, all of them editable under
 
 | | |
 |---|---|
-| New account | 50 credits, once, when it is approved (an account from before: at its next use) |
+| New account | 100 credits, once, when it is approved (an account from before: at its next use) |
 | 1 taka | 10 credits, 10 taka at least |
-| Video or MP3 | 20 credits (2 taka) for 5 minutes, in proportion to the length (4 credits for each minute begun), the same for every quality |
+| Video or MP3 | 10 credits (1 taka) for 5 minutes, in proportion to the length (2 credits for each minute begun), the same for every quality |
 | Photos, ZIP or PDF | 10 credits for every 50 photos begun |
 | Looking up a link; failed or cancelled downloads | free |
 

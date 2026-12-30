@@ -29,8 +29,8 @@ class PriceTests(unittest.TestCase):
     def test_a_video_costs_by_its_started_minutes(self):
         rules = credits.CreditRules()
         for seconds, cost in (
-            (None, 4), (0, 4), (15, 4), (65, 4), (66, 8), (120, 8), (300, 20), (305, 20), (306, 24), (600, 40), (3600, 240),
-            (float("nan"), 4), (float("inf"), 4), ("90", 4),
+            (None, 2), (0, 2), (15, 2), (65, 2), (66, 4), (120, 4), (300, 10), (305, 10), (306, 12), (600, 20), (3600, 120),
+            (float("nan"), 2), (float("inf"), 2), ("90", 2),
         ):
             with self.subTest(seconds=seconds):
                 self.assertEqual(rules.video_cost(seconds), cost)
